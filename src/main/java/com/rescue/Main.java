@@ -1,7 +1,7 @@
 package com.rescue;
 
-import com.rescue.view.ControlPanelView;
-import com.rescue.controller.ControlPanelController;
+import com.rescue.modules.controlpanel.view.ControlPanelView;
+import com.rescue.modules.controlpanel.controller.ControlPanelController;
 import javax.swing.SwingUtilities;
 
 public class Main {
