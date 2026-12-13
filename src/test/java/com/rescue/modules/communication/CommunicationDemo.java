@@ -1,6 +1,8 @@
 package com.rescue.modules.communication;
 
-import com.rescue.modules.donation.factory.DonationFactory;
+import com.rescue.modules.donation.factory.OnlineDonationCreator;
+import com.rescue.modules.donation.factory.DonationCreator;
+import com.rescue.modules.donation.model.OnlineDonation;
 import com.rescue.modules.shared.Contact;
 import com.rescue.modules.donation.model.Donation;
 import com.rescue.modules.donation.model.Donor;
@@ -19,7 +21,8 @@ public class CommunicationDemo {
 
         // 1) A donation is saved -> 3 observers react.
         Donor sara = new Donor(1, "Sara Adel", "sara.adel@example.com", "01001112223");
-        Donation donation = DonationFactory.createDonation("Online", sara, 1500, "Thank you for supporting us");
+        DonationCreator creator = new OnlineDonationCreator();
+        Donation donation = creator.createDonation(sara, 1500, "Thanks");
         donation.setId(1);
         comms.getDonationSubject().publish(donation);
 
