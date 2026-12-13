@@ -11,11 +11,6 @@ public class InMemoryOfDonation extends DonationDecorator{
     }
 
     @Override
-    public double getAmount(){
-        return donation.getAmount();
-    }
-
-    @Override
     public String getReceiptText(){
         return donation.getReceiptText() + "\nThis donation is in memory of: " + personName;
     }

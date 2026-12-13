@@ -9,6 +9,7 @@ import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
 import com.rescue.modules.user.model.User;
 import com.rescue.modules.volunteer.model.Volunteer;
+import com.rescue.modules.payment.model.Payment;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,8 +27,11 @@ public class DataStore {
     private Map<Integer, RescueEvent> events = new LinkedHashMap<>();
     private Map<Integer, EventRegistration> eventRegistrations = new LinkedHashMap<>();
     private Map<Integer, User> users = new LinkedHashMap<>();
+    private Map<Integer, Payment> payments = new LinkedHashMap<>();
     private int nextVolunteerId = 1;
     private int nextEventId = 1;
+    private int nextPaymentId = 1;
+
 
     private DataStore() {
         users.put(1, new User(1, "admin", "admin123", "Admin"));
@@ -48,6 +52,7 @@ public class DataStore {
     public Map<Integer, RescueEvent> getEvents() { return events; }
     public Map<Integer, EventRegistration> getEventRegistrations() { return eventRegistrations; }
     public Map<Integer, User> getUsers() { return users; }
+    public Map<Integer, Payment> getPayments() {return payments;}
 
     public synchronized int allocateVolunteerId() {
         nextVolunteerId = Math.max(nextVolunteerId, nextIdAfter(volunteers));
@@ -65,6 +70,19 @@ public class DataStore {
 
     public synchronized void reserveEventId(int id) {
         nextEventId = Math.max(nextEventId, id + 1);
+    }
+
+    public synchronized int allocatePaymentId() {
+        nextPaymentId = Math.max(
+                nextPaymentId,
+                nextIdAfter(payments)
+        );
+
+        return nextPaymentId++;
+    }
+
+    public synchronized void reservePaymentId(int id) {
+        nextPaymentId = Math.max(nextPaymentId, id + 1);
     }
 
     private static int nextIdAfter(Map<Integer, ?> items) {

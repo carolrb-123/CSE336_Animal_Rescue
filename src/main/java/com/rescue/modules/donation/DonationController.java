@@ -3,10 +3,11 @@ package com.rescue.modules.donation;
 
 import com.rescue.modules.donation.model.Donor;
 import com.rescue.modules.donation.model.Donation;
-import com.rescue.modules.donation.factory.DonationFactory;
 import com.rescue.modules.donation.decorator.InMemoryOfDonation;
 import com.rescue.modules.donation.decorator.RecurringDonation;
 import com.rescue.modules.communication.CommunicationModule;
+import com.rescue.modules.donation.factory.DonationCreator;
+import com.rescue.modules.donation.factory.DonationType;
 
 public class DonationController {
 
@@ -32,7 +33,7 @@ public class DonationController {
             String name = view.getDonorName();
             String email = view.getDonorEmail();
             String phone = view.getDonorPhone();
-            String type = view.getDonationType();
+            DonationType type = view.getDonationType();
             String receipt = view.getReceiptText();
 
             if (view.isInMemoryOfSelected()
@@ -69,15 +70,16 @@ public class DonationController {
             Donor donor = new Donor(0, name, email, phone);
             donorRepository.save(donor);
 
+            DonationCreator creator =
+                    DonationCreator.getCreator(type);
+
             Donation donation =
-                    DonationFactory.createDonation(type, donor, amount, receipt);
+                    creator.createDonation(donor, amount, receipt);
 
             if (view.isRecurringSelected()) {
                 donation = new RecurringDonation(donation);
             }
-            if (view.isInMemoryOfSelected()) {
-                donation = new InMemoryOfDonation(donation, view.getMemoryName());
-            }
+
             donationRepository.save(donation);
 
             // Tell the Communication part: thank the donor, alert the coordinator, update the dashboard.

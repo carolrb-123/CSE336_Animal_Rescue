@@ -5,6 +5,7 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionListener;
+import com.rescue.modules.donation.factory.DonationType;
 
 public class DonationView extends JFrame {
     private final JButton  backBtn =
@@ -23,9 +24,8 @@ public class DonationView extends JFrame {
     private final JTextField emailField = new JTextField(20);
     private final JTextField phoneField = new JTextField(20);
 
-    private final JComboBox<String> typeBox =
-            new JComboBox<>(
-                    new String[]{"Online", "Cheque", "In-kind"});
+    private final JComboBox<DonationType> typeBox =
+            new JComboBox<>(DonationType.values());
 
     private final JTextField amountField = new JTextField(20);
     private final JTextField receiptField = new JTextField(20);
@@ -221,8 +221,8 @@ public class DonationView extends JFrame {
         return phoneField.getText().trim();
     }
 
-    public String getDonationType() {
-        return (String) typeBox.getSelectedItem();
+    public DonationType getDonationType() {
+        return (DonationType) typeBox.getSelectedItem();
     }
 
     public String getAmountText() {

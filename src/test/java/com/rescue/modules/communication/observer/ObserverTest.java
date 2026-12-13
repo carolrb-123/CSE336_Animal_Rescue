@@ -1,7 +1,8 @@
 package com.rescue.modules.communication.observer;
 
-import com.rescue.modules.donation.factory.DonationFactory;
+import com.rescue.modules.donation.factory.DonationCreator;
 import com.rescue.modules.communication.model.ChannelType;
+import com.rescue.modules.donation.factory.OnlineDonationCreator;
 import com.rescue.modules.shared.Contact;
 import com.rescue.modules.donation.model.Donation;
 import com.rescue.modules.donation.model.Donor;
@@ -33,7 +34,8 @@ class ObserverTest {
 
     @Test
     void aDonationThanksTheDonorAlertsTheCoordinatorAndUpdatesTheDashboard() {
-        Donation donation = DonationFactory.createDonation("Online", donor, 500, "Thanks");
+        DonationCreator creator = new OnlineDonationCreator();
+        Donation donation = creator.createDonation(donor, 500, "Thanks");
         donation.setId(4);
         comms.getDonationSubject().publish(donation);
 
@@ -77,7 +79,8 @@ class ObserverTest {
         ThankYouMailerObserver mailer = new ThankYouMailerObserver(comms.getNotifier());
         donations.attach(mailer);
         donations.detach(mailer);
-        donations.publish(DonationFactory.createDonation("Online", donor, 100, "x"));
+        DonationCreator creator = new OnlineDonationCreator();
+        Donation donation = creator.createDonation(donor, 100, "x");
         assertTrue(log.findAll().isEmpty());
     }
 }
