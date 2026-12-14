@@ -19,8 +19,7 @@ public class EventUpdateObserver implements Observer<EventUpdated> {
     @Override
     public void update(EventUpdated event) {
         if (!event.getParticipants().isEmpty()) {
-            String message = event.getTitle() + ": " + event.getChange()
-                    + ". Reply if you can no longer come.";
+            String message = event.getTitle() + ": " + event.getChange();
             notifier.broadcast(event.getParticipants(), RecipientType.VOLUNTEER, message);
         }
         feed.add(event.getSummary());

@@ -1,19 +1,16 @@
 
 package com.rescue.modules.donation;
 
-import com.rescue.modules.donation.model.Donor;
-import com.rescue.modules.donation.model.Donation;
-import com.rescue.modules.donation.decorator.InMemoryOfDonation;
-import com.rescue.modules.donation.decorator.RecurringDonation;
-import com.rescue.modules.communication.CommunicationModule;
-import com.rescue.modules.donation.factory.DonationCreator;
-import com.rescue.modules.donation.factory.DonationType;
+import com.rescue.modules.donation.facade.CheckoutResult;
+import com.rescue.modules.donation.facade.DonationCheckoutFacade;
+import com.rescue.modules.payment.repository.PaymentRepository;
 
 public class DonationController {
 
     private final DonationView view;
     private final DonationRepository donationRepository;
     private final DonorRepository donorRepository;
+    private final DonationCheckoutFacade checkoutFacade;
 
     public DonationController(
             DonationView view,
@@ -23,6 +20,8 @@ public class DonationController {
         this.view = view;
         this.donationRepository = donationRepository;
         this.donorRepository = donorRepository;
+        this.checkoutFacade = new DonationCheckoutFacade(
+                donorRepository, donationRepository, new PaymentRepository());
 
         view.addSaveListener(e -> saveDonation());
         this.view.getBackBtn().addActionListener(e -> this.view.dispose());
@@ -33,7 +32,6 @@ public class DonationController {
             String name = view.getDonorName();
             String email = view.getDonorEmail();
             String phone = view.getDonorPhone();
-            DonationType type = view.getDonationType();
             String receipt = view.getReceiptText();
 
             if (view.isInMemoryOfSelected()
@@ -41,11 +39,6 @@ public class DonationController {
                 view.showMessage(
                         "Please enter the person's name for an in-memory donation.");
                 return;
-            }
-
-
-            if (view.isInMemoryOfSelected()) {
-                receipt += " | In memory of: " + view.getMemoryName();
             }
 
             if (name.isEmpty() || email.isEmpty()
@@ -67,35 +60,26 @@ public class DonationController {
                 return;
             }
 
-            Donor donor = new Donor(0, name, email, phone);
-            donorRepository.save(donor);
-
-            DonationCreator creator =
-                    DonationCreator.getCreator(type);
-
-            Donation donation =
-                    creator.createDonation(donor, amount, receipt);
-
-            if (view.isRecurringSelected()) {
-                donation = new RecurringDonation(donation);
+            String inMemoryOf = "";
+            if (view.isInMemoryOfSelected()) {
+                inMemoryOf = view.getMemoryName();
             }
 
-            donationRepository.save(donation);
+            // FACADE: one call does the whole donation
+            // (factory, decorators, save, payment, receipt, and tells the Communication part).
+            CheckoutResult result = checkoutFacade.checkout(
+                    name, email, phone,
+                    view.getDonationType(), amount, receipt,
+                    view.isRecurringSelected(), inMemoryOf,
+                    view.getPaymentMethod(), view.getCardLastFour());
 
-            // Tell the Communication part: thank the donor, alert the coordinator, update the dashboard.
-            CommunicationModule.getInstance().getDonationSubject().publish(donation);
+            if (!result.isSuccess()) {
+                view.showMessage(result.getMessage());
+                return;
+            }
 
-            view.displayDonation(
-                    "Donor: " + donation.getDonor().getName()
-                            + " | Donor ID: " + donation.getDonor().getId()
-                            + " | Donation ID: " + donation.getId()
-                            + " | Type: " + type
-                            + " | Amount: " + donation.getAmount()
-                            + " EGP"
-                            + " | " + donation.getReceiptText()
-            );
-
-            view.showMessage("Donation saved successfully!");
+            view.displayDonation(result.getReceipt());
+            view.showMessage(result.getMessage());
             view.clearFields();
 
         } catch (NumberFormatException ex) {

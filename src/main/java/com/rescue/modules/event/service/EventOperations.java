@@ -1,7 +1,6 @@
 package com.rescue.modules.event.service;
 
-import com.rescue.modules.communication.CommunicationModule;
-import com.rescue.modules.communication.observer.EventUpdated;
+import com.rescue.modules.communication.facade.CommunicationFacade;
 import com.rescue.modules.event.iterator.RegistrationCollection;
 import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
@@ -25,18 +24,18 @@ public final class EventOperations {
     private final RescueEventRepository events;
     private final EventRegistrationRepository registrations;
     private final VolunteerRepository volunteers;
-    private final CommunicationModule communication;
+    private final CommunicationFacade communication;
 
     public EventOperations(RescueEventRepository events,
                            EventRegistrationRepository registrations,
                            VolunteerRepository volunteers) {
-        this(events, registrations, volunteers, CommunicationModule.getInstance());
+        this(events, registrations, volunteers, CommunicationFacade.getInstance());
     }
 
     public EventOperations(RescueEventRepository events,
                            EventRegistrationRepository registrations,
                            VolunteerRepository volunteers,
-                           CommunicationModule communication) {
+                           CommunicationFacade communication) {
         this.events = Objects.requireNonNull(events, "events");
         this.registrations = Objects.requireNonNull(registrations, "registrations");
         this.volunteers = Objects.requireNonNull(volunteers, "volunteers");
@@ -85,9 +84,9 @@ public final class EventOperations {
                 .orElseThrow(() -> new IllegalArgumentException("Event not found: " + eventId));
         List<Recipient> recipients = recipientsFor(eventId, List.of("Registered", "Confirmed"));
         if (!recipients.isEmpty()) {
-            communication.getEventSubject().publish(new EventUpdated(eventId, event.getName(),
+            communication.eventUpdated(eventId, event.getName(),
                     "Reminder: " + event.getName() + " is scheduled for " + event.getDate()
-                            + " at " + event.getLocation(), recipients));
+                            + " at " + event.getLocation(), recipients);
         }
         return recipients.size();
     }

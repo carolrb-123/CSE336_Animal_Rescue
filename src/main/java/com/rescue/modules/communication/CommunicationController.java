@@ -8,6 +8,8 @@ import com.rescue.modules.shared.RecipientType;
 import com.rescue.modules.communication.model.SentMessage;
 import com.rescue.modules.communication.strategy.Notifier;
 import com.rescue.modules.communication.view.CommunicationView;
+import com.rescue.modules.document.DocumentController;
+import com.rescue.modules.document.DocumentView;
 
 // MVC - the Controller of the Communication screen.
 // It reads the form, asks the Notifier to send, and updates the screen.
@@ -24,6 +26,7 @@ public class CommunicationController {
 
         view.addSendListener(e -> sendMessage());
         view.addRefreshListener(e -> refresh());
+        view.addDocumentsListener(e -> openDocuments());
         view.addRecipientTypeListener(e -> recipientTypeChanged());
         view.getBackBtn().addActionListener(e -> view.dispose());
 
@@ -77,6 +80,12 @@ public class CommunicationController {
         view.setAutoHint("AUTO sends to a " + type + " by " + notifier.getDefaultChannel(type));
         // A public post has no name, email or phone.
         view.setContactFieldsEnabled(type != RecipientType.PUBLIC);
+    }
+
+    // Opens the Documents screen (receipts, tax documents, certificates).
+    private void openDocuments() {
+        DocumentController controller = new DocumentController(new DocumentView());
+        controller.getView().setVisible(true);
     }
 
     private void refresh() {

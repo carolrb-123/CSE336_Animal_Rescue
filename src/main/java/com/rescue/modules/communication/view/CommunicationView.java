@@ -44,6 +44,7 @@ public class CommunicationView extends JFrame {
 
     private final JButton sendButton = new RoundedButton("Send Message");
     private final JButton refreshButton = new RoundedButton("Refresh");
+    private final JButton documentsButton = new RoundedButton("Documents");
     private final JButton backBtn = new JButton("Back to Menu");
 
     private final DefaultTableModel historyModel =
@@ -116,6 +117,9 @@ public class CommunicationView extends JFrame {
         buttons.add(sendButton);
         buttons.add(javax.swing.Box.createHorizontalStrut(12));
         buttons.add(refreshButton);
+        buttons.add(javax.swing.Box.createHorizontalStrut(12));
+        documentsButton.setPreferredSize(new Dimension(140, 42));
+        buttons.add(documentsButton);
         addField(form, "", buttons, 7);
         return form;
     }
@@ -225,6 +229,10 @@ public class CommunicationView extends JFrame {
 
     public void addRefreshListener(ActionListener listener) {
         refreshButton.addActionListener(listener);
+    }
+
+    public void addDocumentsListener(ActionListener listener) {
+        documentsButton.addActionListener(listener);
     }
 
     public void addRecipientTypeListener(ActionListener listener) {

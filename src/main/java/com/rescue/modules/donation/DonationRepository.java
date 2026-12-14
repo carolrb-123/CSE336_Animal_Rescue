@@ -10,14 +10,19 @@ public class DonationRepository implements Repository<Donation> {
 
 
     private final Map<Integer, Donation> donations = DataStore.getInstance().getDonations();
-    private int nextId = 1;
 
     @Override
     public void save(Donation donation) {
         if (donation.getId() <= 0) {
-            donation.setId(nextId++);
-        } else {
-            nextId = Math.max(nextId, donation.getId() + 1);
+            // Give it the next free number. (Every screen makes a new repository,
+            // so a counter kept in this object would restart at 1 and overwrite old donations.)
+            int biggestId = 0;
+            for (int id : donations.keySet()) {
+                if (id > biggestId) {
+                    biggestId = id;
+                }
+            }
+            donation.setId(biggestId + 1);
         }
 
         donations.put(donation.getId(), donation);

@@ -7,7 +7,7 @@ import com.rescue.modules.shared.Contact;
 import com.rescue.modules.donation.model.Donation;
 import com.rescue.modules.donation.model.Donor;
 import com.rescue.modules.shared.Recipient;
-import com.rescue.modules.communication.CommunicationModule;
+import com.rescue.modules.communication.facade.CommunicationFacade;
 import com.rescue.modules.communication.MemoryMessageRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ObserverTest {
 
     private MemoryMessageRepository log;
-    private CommunicationModule comms;
+    private CommunicationFacade comms;
 
     private final Donor donor = new Donor(1, "Sara", "sara@example.com", "01000000001");
     private final Contact coordinator = new Contact("Mona", null, "+201000000009");
@@ -29,7 +29,7 @@ class ObserverTest {
     @BeforeEach
     void setUp() {
         log = new MemoryMessageRepository();
-        comms = new CommunicationModule(log, "Animal Rescue", coordinator);
+        comms = new CommunicationFacade(log, "Animal Rescue", coordinator);
     }
 
     @Test
