@@ -1,18 +1,19 @@
 package com.rescue.core.singleton;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.rescue.modules.adopter.model.Adopter;
+import com.rescue.modules.adoption.model.AdoptionRecord;
 import com.rescue.modules.animal.model.Animal;
 import com.rescue.modules.communication.model.SentMessage;
 import com.rescue.modules.donation.model.Donation;
 import com.rescue.modules.donation.model.Donor;
 import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
+import com.rescue.modules.payment.model.Payment;
 import com.rescue.modules.user.model.User;
 import com.rescue.modules.volunteer.model.Volunteer;
-import com.rescue.modules.payment.model.Payment;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 public class DataStore {
     private static DataStore instance = new DataStore();
@@ -20,6 +21,7 @@ public class DataStore {
 
     private Map<Integer, Animal> animals = new LinkedHashMap<>();
     private Map<Integer, Adopter> adopters = new LinkedHashMap<>();
+    private Map<Integer, AdoptionRecord> adoptionRecords = new LinkedHashMap<>();
     private Map<Integer, Donation> donations = new LinkedHashMap<>();
     private Map<Integer, Donor> donors = new LinkedHashMap<>();
     private Map<Integer, SentMessage> sentMessages = new LinkedHashMap<>();
@@ -28,6 +30,7 @@ public class DataStore {
     private Map<Integer, EventRegistration> eventRegistrations = new LinkedHashMap<>();
     private Map<Integer, User> users = new LinkedHashMap<>();
     private Map<Integer, Payment> payments = new LinkedHashMap<>();
+
     private int nextVolunteerId = 1;
     private int nextEventId = 1;
     private int nextPaymentId = 1;
@@ -43,16 +46,49 @@ public class DataStore {
         return instance;
     }
 
-    public Map<Integer, Animal> getAnimals() { return animals; }
-    public Map<Integer, Adopter> getAdopters() { return adopters; }
-    public Map<Integer, Donation> getDonations() { return donations; }
-    public Map<Integer, Donor> getDonors() { return donors; }
-    public Map<Integer, SentMessage> getSentMessages() { return sentMessages; }
-    public Map<Integer, Volunteer> getVolunteers() { return volunteers; }
-    public Map<Integer, RescueEvent> getEvents() { return events; }
-    public Map<Integer, EventRegistration> getEventRegistrations() { return eventRegistrations; }
-    public Map<Integer, User> getUsers() { return users; }
-    public Map<Integer, Payment> getPayments() {return payments;}
+    public Map<Integer, Animal> getAnimals() {
+        return animals;
+    }
+
+    public Map<Integer, Adopter> getAdopters() {
+        return adopters;
+    }
+
+    public Map<Integer, AdoptionRecord> getAdoptionRecords() {
+        return adoptionRecords;
+    }
+
+    public Map<Integer, Donation> getDonations() {
+        return donations;
+    }
+
+    public Map<Integer, Donor> getDonors() {
+        return donors;
+    }
+
+    public Map<Integer, SentMessage> getSentMessages() {
+        return sentMessages;
+    }
+
+    public Map<Integer, Volunteer> getVolunteers() {
+        return volunteers;
+    }
+
+    public Map<Integer, RescueEvent> getEvents() {
+        return events;
+    }
+
+    public Map<Integer, EventRegistration> getEventRegistrations() {
+        return eventRegistrations;
+    }
+
+    public Map<Integer, User> getUsers() {
+        return users;
+    }
+
+    public Map<Integer, Payment> getPayments() {
+        return payments;
+    }
 
     public synchronized int allocateVolunteerId() {
         nextVolunteerId = Math.max(nextVolunteerId, nextIdAfter(volunteers));
@@ -86,6 +122,9 @@ public class DataStore {
     }
 
     private static int nextIdAfter(Map<Integer, ?> items) {
-        return items.keySet().stream().mapToInt(Integer::intValue).max().orElse(0) + 1;
+        return items.keySet().stream()
+                .mapToInt(Integer::intValue)
+                .max()
+                .orElse(0) + 1;
     }
 }
