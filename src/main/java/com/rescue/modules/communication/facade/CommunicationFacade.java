@@ -35,7 +35,8 @@ import java.util.List;
 // Other screens do NOT need to know any of them. They only call simple methods like:
 //     CommunicationFacade.getInstance().donationReceived(donation);
 //
-// It is also a Singleton (getInstance), so the whole app shares one Communication part.
+// It is also a Singleton: the constructor is private and getInstance() always returns
+// the same object, so the whole app shares one Communication part.
 public class CommunicationFacade {
 
     private static CommunicationFacade instance;
@@ -56,14 +57,15 @@ public class CommunicationFacade {
         return instance;
     }
 
-    // Default setup: settings from AppConfig, messages stored in the DataStore.
-    public CommunicationFacade() {
+    // Singleton: private, so nobody outside can write "new CommunicationFacade()".
+    // Settings come from AppConfig, messages are stored in the DataStore.
+    private CommunicationFacade() {
         this(new SentMessageRepository(),
                 AppConfig.getInstance().getOrgName(),
                 new Contact("Coordinator", AppConfig.getInstance().getContactEmail(), "+20100000000"));
     }
 
-    // Custom setup (used by the tests).
+    // Only for the tests: a separate facade with its own empty message log.
     public CommunicationFacade(Repository<SentMessage> messageLog, String organisationName, Recipient coordinator) {
         // Strategy: the Notifier and its 3 ways of sending.
         notifier = new Notifier(messageLog);
@@ -126,27 +128,5 @@ public class CommunicationFacade {
         CommunicationController controller = new CommunicationController(new CommunicationView(), notifier, feed);
         controller.getView().setVisible(true);
         return controller;
-    }
-
-    // ---------- for anyone who wants to add a new observer later ----------
-
-    public Notifier getNotifier() {
-        return notifier;
-    }
-
-    public Subject<Donation> getDonationSubject() {
-        return donationSubject;
-    }
-
-    public Subject<AnimalStatusChanged> getAnimalSubject() {
-        return animalSubject;
-    }
-
-    public Subject<EventUpdated> getEventSubject() {
-        return eventSubject;
-    }
-
-    public Subject<PersonRegistered> getPersonSubject() {
-        return personSubject;
     }
 }
