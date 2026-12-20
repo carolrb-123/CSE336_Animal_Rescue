@@ -6,6 +6,7 @@ import com.rescue.modules.user.controller.LoginController;
 import com.rescue.modules.user.repository.UserRepository;
 import com.rescue.modules.user.view.LoginView;
 
+
 import javax.swing.SwingUtilities;
 
 public class Main {
@@ -24,4 +25,5 @@ public class Main {
         new ControlPanelController(view, Main::showLogin);
         view.setVisible(true);
     }
+
 }

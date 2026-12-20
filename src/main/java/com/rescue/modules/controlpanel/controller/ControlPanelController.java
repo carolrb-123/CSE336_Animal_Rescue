@@ -34,6 +34,8 @@ import com.rescue.modules.user.view.UserManagementView;
 import com.rescue.modules.volunteer.controller.VolunteerController;
 import com.rescue.modules.volunteer.repository.VolunteerRepository;
 import com.rescue.modules.volunteer.view.VolunteerView;
+import com.rescue.modules.user.controller.SystemSettingsController;
+import com.rescue.modules.user.view.SystemSettingsView;
 
 public class ControlPanelController {
     private final ControlPanelView view;
@@ -69,6 +71,7 @@ public class ControlPanelController {
         view.getUserMgmtBtn().setEnabled(isAdmin);
         view.getLookupBtn().setEnabled(isAdmin || isVolunteer);
         view.getAuditLogBtn().setEnabled(isAdmin);
+        view.getSettingsBtn().setEnabled(isAdmin);
     }
 
     private void initController() {
@@ -82,6 +85,7 @@ public class ControlPanelController {
         view.getLookupBtn().addActionListener(e -> openLookupModule());
         view.getAuditLogBtn().addActionListener(e -> openAuditLogModule());
         view.getLogoutBtn().addActionListener(e -> handleLogout());
+        view.getSettingsBtn().addActionListener(e -> openSettingsModule());
     }
 
     private void handleLogout() {
@@ -153,5 +157,13 @@ public class ControlPanelController {
         CommunicationModule module = CommunicationModule.getInstance();
         CommunicationController commsController = module.createController();
         commsController.getView().setVisible(true);
+    }
+
+    private void openSettingsModule() {
+        SystemSettingsView settingsView = new SystemSettingsView();
+        new SystemSettingsController(settingsView);
+        if (UserSession.getInstance().hasRole(Role.ADMIN)) {
+            settingsView.setVisible(true);
+        }
     }
 }

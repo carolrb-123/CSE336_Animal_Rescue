@@ -18,10 +18,11 @@ public class ControlPanelView extends JFrame {
     private final JButton userMgmtBtn = new RoundedButton("User Management (Admin)");
     private final JButton lookupBtn = new RoundedButton("Lookup Tables");
     private final JButton auditLogBtn = new RoundedButton("Audit Log (Admin)");
+    private final JButton settingsBtn = new RoundedButton("System Settings (Admin)");
 
     public ControlPanelView() {
         setTitle("Animal Rescue | Control Panel");
-        setSize(520, 620);
+        setSize(520, 670);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -42,7 +43,7 @@ public class ControlPanelView extends JFrame {
         sessionBar.add(logoutBtn, BorderLayout.EAST);
         headerPanel.add(sessionBar, BorderLayout.SOUTH);
 
-        JPanel buttonGrid = new JPanel(new GridLayout(9, 1, 10, 10));
+        JPanel buttonGrid = new JPanel(new GridLayout(10, 1, 10, 10));
         buttonGrid.setBackground(WHITE);
         buttonGrid.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
 
@@ -59,6 +60,7 @@ public class ControlPanelView extends JFrame {
         mainPanel.add(headerPanel, BorderLayout.NORTH);
         mainPanel.add(buttonGrid, BorderLayout.CENTER);
         setContentPane(mainPanel);
+        buttonGrid.add(settingsBtn);
     }
 
     public void setSessionInfo(String username, String role) {
@@ -75,4 +77,5 @@ public class ControlPanelView extends JFrame {
     public JButton getLookupBtn() { return lookupBtn; }
     public JButton getAuditLogBtn() { return auditLogBtn; }
     public JButton getLogoutBtn() { return logoutBtn; }
+    public JButton getSettingsBtn() { return settingsBtn; }
 }
