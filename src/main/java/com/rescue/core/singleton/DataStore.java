@@ -12,8 +12,15 @@ import com.rescue.modules.donation.model.Donor;
 import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
 import com.rescue.modules.payment.model.Payment;
+import com.rescue.modules.user.model.LookupItem;
 import com.rescue.modules.user.model.User;
 import com.rescue.modules.volunteer.model.Volunteer;
+import com.rescue.modules.user.model.Role;
+import com.rescue.core.proxy.AuditLogEntry;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 
 public class DataStore {
     private static DataStore instance = new DataStore();
@@ -30,6 +37,8 @@ public class DataStore {
     private Map<Integer, EventRegistration> eventRegistrations = new LinkedHashMap<>();
     private Map<Integer, User> users = new LinkedHashMap<>();
     private Map<Integer, Payment> payments = new LinkedHashMap<>();
+    private final List<AuditLogEntry> auditLogs = Collections.synchronizedList(new ArrayList<>());
+    private final Map<Integer, LookupItem> lookupItems = new LinkedHashMap<>();
 
     private int nextVolunteerId = 1;
     private int nextEventId = 1;
@@ -37,9 +46,18 @@ public class DataStore {
 
 
     private DataStore() {
-        users.put(1, new User(1, "admin", "admin123", "Admin"));
-        users.put(2, new User(2, "volunteer1", "pass123", "Volunteer"));
-        users.put(3, new User(3, "donor_sarah", "pass123", "Donor"));
+        users.put(1, new User(1, "admin", "admin123", Role.ADMIN));
+        users.put(2, new User(2, "volunteer1", "pass123", Role.VOLUNTEER));
+        users.put(3, new User(3, "donor_sarah", "pass123", Role.DONOR));
+        lookupItems.put(1, new LookupItem(1, "Species", "Dog"));
+        lookupItems.put(2, new LookupItem(2, "Species", "Cat"));
+        lookupItems.put(3, new LookupItem(3, "Species", "Bird"));
+        lookupItems.put(4, new LookupItem(4, "Skill", "Animal Care"));
+        lookupItems.put(5, new LookupItem(5, "Skill", "First Aid"));
+        lookupItems.put(6, new LookupItem(6, "Skill", "Driving"));
+        lookupItems.put(7, new LookupItem(7, "Event Type", "Adoption Drive"));
+        lookupItems.put(8, new LookupItem(8, "Event Type", "Fundraiser"));
+        lookupItems.put(9, new LookupItem(9, "Event Type", "Vaccination Clinic"));
     }
 
     public static DataStore getInstance() {
@@ -88,6 +106,10 @@ public class DataStore {
 
     public Map<Integer, Payment> getPayments() {
         return payments;
+    }
+    public List<AuditLogEntry> getAuditLogs() {return auditLogs;}
+    public Map<Integer, LookupItem> getLookupItems() {
+        return lookupItems;
     }
 
     public synchronized int allocateVolunteerId() {

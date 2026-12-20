@@ -1,20 +1,29 @@
 package com.rescue.modules.user.model;
 
-import com.rescue.modules.donation.model.Donor;
 import com.rescue.modules.shared.Entity;
-import com.rescue.modules.volunteer.model.Volunteer;
+import com.rescue.modules.shared.PasswordHasher;
 
 public class User implements Entity {
     private int id;
     private String username;
-    private String password;
-    private String role; // "Admin", "Volunteer", "Donor"
+    private String passwordHash;
+    private Role role;
+    private boolean active;
 
-    public User(int id, String username, String password, String role) {
+    public User(int id, String username, String plainPassword, Role role) {
         this.id = id;
         this.username = username;
-        this.password = password;
+        this.passwordHash = PasswordHasher.hash(plainPassword);
         this.role = role;
+        this.active = true;
+    }
+
+    public boolean verifyPassword(String plainPassword) {
+        return PasswordHasher.verify(plainPassword, this.passwordHash);
+    }
+
+    public void updatePassword(String newPlainPassword) {
+        this.passwordHash = PasswordHasher.hash(newPlainPassword);
     }
 
     @Override
@@ -24,9 +33,11 @@ public class User implements Entity {
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
 
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    public String getPasswordHash() { return passwordHash; }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
+
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
 }
