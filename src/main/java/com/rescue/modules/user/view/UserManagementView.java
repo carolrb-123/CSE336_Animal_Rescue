@@ -1,26 +1,30 @@
 package com.rescue.modules.user.view;
 
+import com.rescue.modules.user.model.Role;
+
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+
 import static com.rescue.modules.shared.RescueTheme.*;
 
 public class UserManagementView extends JFrame {
     private final JButton backBtn = new JButton("Back to Menu");
-    private JTable userTable;
-    private DefaultTableModel tableModel;
-    private JTextField usernameField = new JTextField(12);
-    private JPasswordField passwordField = new JPasswordField(12);
-    private JComboBox<String> roleCombo = new JComboBox<>(new String[]{"Admin", "Volunteer", "Donor"});
+    private final JTable userTable;
+    private final DefaultTableModel tableModel;
+    private final JTextField usernameField = new JTextField(14);
+    private final JPasswordField passwordField = new JPasswordField(14);
+    private final JComboBox<Role> roleCombo = new JComboBox<>(Role.values());
+    private final JCheckBox activeCheckBox = new JCheckBox("Account Active", true);
 
-    private JButton addBtn = new RoundedButton("Create User");
-    private JButton updateBtn = new RoundedButton("Update Selected");
-    private JButton deleteBtn = new RoundedButton("Delete Selected");
-    private JButton clearBtn = new RoundedButton("Clear");
+    private final JButton addBtn = new RoundedButton("Create User");
+    private final JButton updateBtn = new RoundedButton("Update Selected");
+    private final JButton deleteBtn = new RoundedButton("Delete Selected");
+    private final JButton clearBtn = new RoundedButton("Clear");
 
     public UserManagementView() {
         setTitle("Animal Rescue | Users");
-        setSize(850, 600);
+        setSize(850, 620);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -43,10 +47,14 @@ public class UserManagementView extends JFrame {
         styleField(usernameField);
         styleField(passwordField);
         styleCombo(roleCombo);
+        activeCheckBox.setBackground(WHITE);
+        activeCheckBox.setFont(FIELD);
+        activeCheckBox.setForeground(TEXT);
 
         addField(formCard, "Username", usernameField, 0);
         addField(formCard, "Password", passwordField, 1);
         addField(formCard, "Role", roleCombo, 2);
+        addField(formCard, "Status", activeCheckBox, 3);
 
         JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         btnPanel.setBackground(WHITE);
@@ -56,13 +64,19 @@ public class UserManagementView extends JFrame {
         btnPanel.add(clearBtn);
 
         GridBagConstraints bc = new GridBagConstraints();
-        bc.gridx = 0; bc.gridy = 3; bc.gridwidth = 2;
-        bc.anchor = GridBagConstraints.WEST; bc.insets = new Insets(18, 0, 0, 0);
+        bc.gridx = 0;
+        bc.gridy = 4;
+        bc.gridwidth = 2;
+        bc.anchor = GridBagConstraints.WEST;
+        bc.insets = new Insets(18, 0, 0, 0);
         formCard.add(btnPanel, bc);
 
         // Styled Table
-        tableModel = new DefaultTableModel(new String[]{"ID", "Username", "Role"}, 0) {
-            @Override public boolean isCellEditable(int row, int column) { return false; }
+        tableModel = new DefaultTableModel(new String[]{"ID", "Username", "Role", "Status"}, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
         };
         userTable = new JTable(tableModel);
         userTable.setFont(new Font("SansSerif", Font.PLAIN, 13));
@@ -72,6 +86,7 @@ public class UserManagementView extends JFrame {
         userTable.setSelectionBackground(LIGHT_GREEN);
         userTable.setSelectionForeground(DARK_GREEN);
         userTable.setRowHeight(25);
+        userTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         userTable.getTableHeader().setFont(LABEL);
         userTable.getTableHeader().setBackground(WHITE);
         userTable.getTableHeader().setForeground(TEXT);
@@ -97,18 +112,27 @@ public class UserManagementView extends JFrame {
     public JTable getUserTable() { return userTable; }
     public String getUsername() { return usernameField.getText().trim(); }
     public String getPassword() { return new String(passwordField.getPassword()); }
-    public String getRole() { return (String) roleCombo.getSelectedItem(); }
-    public void setFields(String username, String role) {
+    public Role getRole() { return (Role) roleCombo.getSelectedItem(); }
+    public boolean isUserActive() { return activeCheckBox.isSelected(); }
+
+    public void setFields(String username, Role role, boolean active) {
         usernameField.setText(username);
         roleCombo.setSelectedItem(role);
+        activeCheckBox.setSelected(active);
         passwordField.setText("");
     }
+
     public void clearFields() {
         usernameField.setText("");
         passwordField.setText("");
+        roleCombo.setSelectedIndex(0);
+        activeCheckBox.setSelected(true);
+        userTable.clearSelection();
     }
+
     public JButton getAddBtn() { return addBtn; }
     public JButton getUpdateBtn() { return updateBtn; }
     public JButton getDeleteBtn() { return deleteBtn; }
+    public JButton getClearBtn() { return clearBtn; }
     public JButton getBackBtn() { return backBtn; }
 }
