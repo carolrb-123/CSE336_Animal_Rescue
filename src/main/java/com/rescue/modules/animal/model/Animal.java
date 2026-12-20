@@ -1,5 +1,9 @@
 package com.rescue.modules.animal.model;
 
+import com.rescue.modules.animal.state.AdoptedState;
+import com.rescue.modules.animal.state.AnimalState;
+import com.rescue.modules.animal.state.AvailableState;
+import com.rescue.modules.animal.state.UnderTreatmentState;
 import com.rescue.modules.shared.Entity;
 
 public class Animal implements Entity {
@@ -10,8 +14,9 @@ public class Animal implements Entity {
     private final int ageYears;
     private final int ageMonths;
     private final String healthStatus;
-    private boolean availableForAdoption;
     private final String description;
+
+    private AnimalState state;
 
     public Animal(int id, String name, String species,
                   int ageYears, int ageMonths, String healthStatus,
@@ -23,8 +28,11 @@ public class Animal implements Entity {
         this.ageYears = ageYears;
         this.ageMonths = ageMonths;
         this.healthStatus = healthStatus;
-        this.availableForAdoption = availableForAdoption;
         this.description = description;
+
+        this.state = availableForAdoption
+                ? new AvailableState()
+                : new UnderTreatmentState();
     }
 
     @Override
@@ -52,15 +60,52 @@ public class Animal implements Entity {
         return healthStatus;
     }
 
-    public boolean isAvailableForAdoption() {
-        return availableForAdoption;
-    }
-
     public String getDescription() {
         return description;
     }
 
+    public AnimalState getState() {
+        return state;
+    }
+
+    public void setState(AnimalState state) {
+        if (state == null) {
+            throw new IllegalArgumentException("Animal state cannot be null.");
+        }
+        this.state = state;
+    }
+
+    public String getStatus() {
+        return state.getStatus();
+    }
+
+    public boolean canBeAdopted() {
+        return state.canBeAdopted();
+    }
+
+    // Kept for compatibility with the existing AnimalController.
+    public boolean isAvailableForAdoption() {
+        return state.canBeAdopted();
+    }
+
+    // Kept for compatibility with the existing AnimalController.
     public void setAvailableForAdoption(boolean availableForAdoption) {
-        this.availableForAdoption = availableForAdoption;
+        if (availableForAdoption) {
+            this.state = new AvailableState();
+        } else {
+            this.state = new UnderTreatmentState();
+        }
+    }
+
+    public void markAsAdopted() {
+        this.state = new AdoptedState();
+    }
+
+    public void markAsUnderTreatment() {
+        this.state = new UnderTreatmentState();
+    }
+
+    public void markAsAvailable() {
+        this.state = new AvailableState();
     }
 }
