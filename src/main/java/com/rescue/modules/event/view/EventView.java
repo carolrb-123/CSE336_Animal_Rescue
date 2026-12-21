@@ -68,6 +68,7 @@ public class EventView extends JFrame {
     private final JTable registrationTable = new JTable(registrationTableModel);
     private final JButton attendanceButton = new RoundedButton("Record Attendance");
     private final JButton reminderButton = new RoundedButton("Send Reminder");
+    private final JButton issueTicketButton = new RoundedButton("Issue Ticket");
     private final JTextField registrationSearchField = new JTextField(16);
     private final JComboBox<String> registrationStatusFilter = new JComboBox<>(
             new String[]{"All statuses","Registered","Confirmed","Completed","Cancelled"});
@@ -120,7 +121,7 @@ public class EventView extends JFrame {
         addField(card,"Volunteer",volunteerBox,2);addField(card,"Status",statusBox,3);
         JPanel buttons=new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));buttons.setBackground(WHITE);
         for(JButton b:new JButton[]{addRegistrationButton,updateRegistrationButton,deleteRegistrationButton,
-                clearRegistrationButton,attendanceButton,reminderButton}){styleButton(b);buttons.add(b);}
+                clearRegistrationButton,attendanceButton,reminderButton,issueTicketButton}){styleButton(b);buttons.add(b);}
         GridBagConstraints c=new GridBagConstraints();c.gridx=0;c.gridy=4;c.gridwidth=2;c.anchor=GridBagConstraints.WEST;
         c.insets=new Insets(18,0,0,0);card.add(buttons,c);
         JPanel search=new JPanel(new FlowLayout(FlowLayout.LEFT,8,6));search.setBackground(WHITE);
@@ -179,6 +180,7 @@ public class EventView extends JFrame {
     public JButton getClearRegistrationButton(){return clearRegistrationButton;}
     public DefaultTableModel getRegistrationTableModel(){return registrationTableModel;} public JTable getRegistrationTable(){return registrationTable;}
     public JButton getAttendanceButton(){return attendanceButton;} public JButton getReminderButton(){return reminderButton;}
+    public JButton getIssueTicketButton(){return issueTicketButton;}
     public JTextField getRegistrationSearchField(){return registrationSearchField;}
     public JComboBox<String> getRegistrationStatusFilter(){return registrationStatusFilter;}
     public JButton getRegistrationSearchButton(){return registrationSearchButton;}
