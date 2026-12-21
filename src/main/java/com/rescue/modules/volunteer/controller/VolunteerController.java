@@ -1,9 +1,13 @@
 package com.rescue.modules.volunteer.controller;
 
-import com.rescue.modules.volunteer.model.Volunteer;
-import com.rescue.modules.volunteer.model.VolunteerOptions;
+import com.rescue.core.iterator.RescueIterator;
+import com.rescue.modules.event.iterator.RegistrationCollection;
+import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.repository.EventRegistrationRepository;
 import com.rescue.modules.event.repository.RescueEventRepository;
+import com.rescue.modules.volunteer.iterator.VolunteerCollection;
+import com.rescue.modules.volunteer.model.Volunteer;
+import com.rescue.modules.volunteer.model.VolunteerOptions;
 import com.rescue.modules.volunteer.repository.VolunteerRepository;
 import com.rescue.modules.volunteer.strategy.AvailabilityMatchingStrategy;
 import com.rescue.modules.volunteer.strategy.SkillMatchingStrategy;
@@ -17,7 +21,6 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 public class VolunteerController {
-
     private final VolunteerView view;
     private final VolunteerRepository repository;
     private final RescueEventRepository eventRepository;
@@ -46,6 +49,13 @@ public class VolunteerController {
         view.setMatchOptions(VolunteerOptions.SKILLS);
         view.getStrategyBox().addActionListener(e -> updateMatchOptions());
         view.getMatchButton().addActionListener(e -> findVolunteers());
+        view.setVolunteerSearchCriteria();
+        view.getSearchButton().addActionListener(e -> searchVolunteers());
+        view.getClearSearchButton().addActionListener(e -> {
+            view.getSearchField().setText("");
+            view.getSkillFilterBox().setSelectedIndex(0);
+            refreshTable();
+        });
         refreshTable();
     }
 
@@ -107,8 +117,9 @@ public class VolunteerController {
             view.showMessage("Select a volunteer from the table to delete.");
             return;
         }
-        if (registrationRepository.findAll().stream()
-                .anyMatch(registration -> registration.getVolunteerId() == id.get())) {
+        RescueIterator<EventRegistration> registrations =
+                RegistrationCollection.from(registrationRepository.findAll()).forVolunteer(id.get());
+        if (registrations.hasNext()) {
             view.showMessage("Remove this volunteer's event registrations before deleting the volunteer.");
             return;
         }
@@ -128,14 +139,34 @@ public class VolunteerController {
             return;
         }
         view.getMatchTableModel().setRowCount(0);
-        strategy.match(repository.findAll(), criterion).forEach(volunteer ->
-                view.getMatchTableModel().addRow(new Object[]{
-                        volunteer.getId(),
-                        volunteer.getName(),
-                        String.join(", ", volunteer.getSkills()),
-                        String.join(", ", volunteer.getAvailability()),
-                        completedHours(volunteer.getId())
-                }));
+        VolunteerCollection volunteers = VolunteerCollection.from(repository.findAll());
+        RescueIterator<Volunteer> matches = volunteers.filteredIterator(
+                volunteer -> strategy.match(List.of(volunteer), criterion).size() == 1);
+        while (matches.hasNext()) {
+            Volunteer volunteer = matches.next();
+            view.getMatchTableModel().addRow(new Object[]{
+                    volunteer.getId(), volunteer.getName(),
+                    String.join(", ", volunteer.getSkills()),
+                    String.join(", ", volunteer.getAvailability()),
+                    completedHours(volunteer.getId())
+            });
+        }
+    }
+
+    private void searchVolunteers() {
+        String query = view.getSearchField().getText().trim().toLowerCase();
+        String selectedSkill = (String) view.getSkillFilterBox().getSelectedItem();
+        VolunteerCollection collection = VolunteerCollection.from(repository.findAll());
+        RescueIterator<Volunteer> iterator = collection.filteredIterator(volunteer -> {
+            boolean textMatches = query.isEmpty()
+                    || volunteer.getName().toLowerCase().contains(query)
+                    || volunteer.getEmail().toLowerCase().contains(query);
+            boolean skillMatches = selectedSkill == null || "All skills".equals(selectedSkill)
+                    || volunteer.getSkills().stream()
+                    .anyMatch(skill -> skill.equalsIgnoreCase(selectedSkill));
+            return textMatches && skillMatches;
+        });
+        populateVolunteerTable(iterator);
     }
 
     private void loadSelectedVolunteer() {
@@ -149,44 +180,47 @@ public class VolunteerController {
             view.getSkillsList().clearSelection();
             volunteer.getSkills().forEach(skill -> {
                 int index = VolunteerOptions.SKILLS.indexOf(skill);
-                if (index >= 0) {
-                    view.getSkillsList().addSelectionInterval(index, index);
-                }
+                if (index >= 0) view.getSkillsList().addSelectionInterval(index, index);
             });
             view.getAvailabilityList().clearSelection();
             volunteer.getAvailability().forEach(availability -> {
                 int index = VolunteerOptions.AVAILABILITIES.indexOf(availability);
-                if (index >= 0) {
-                    view.getAvailabilityList().addSelectionInterval(index, index);
-                }
+                if (index >= 0) view.getAvailabilityList().addSelectionInterval(index, index);
             });
             view.getCertificatesField().setText(String.join(", ", volunteer.getCertificates()));
         });
     }
 
     private void refreshTable() {
+        populateVolunteerTable(VolunteerCollection.from(repository.findAll()).iterator());
+    }
+
+    private void populateVolunteerTable(RescueIterator<Volunteer> volunteers) {
         view.getTableModel().setRowCount(0);
-        repository.findAll().forEach(volunteer ->
-                view.getTableModel().addRow(new Object[]{
-                        volunteer.getId(),
-                        volunteer.getName(),
-                        volunteer.getEmail(),
-                        volunteer.getPhone(),
-                        String.join(", ", volunteer.getSkills()),
-                        String.join(", ", volunteer.getAvailability()),
-                        completedHours(volunteer.getId()),
-                        String.join(", ", volunteer.getCertificates())
-                }));
+        while (volunteers.hasNext()) {
+            Volunteer volunteer = volunteers.next();
+            view.getTableModel().addRow(new Object[]{
+                    volunteer.getId(), volunteer.getName(), volunteer.getEmail(),
+                    volunteer.getPhone(), String.join(", ", volunteer.getSkills()),
+                    String.join(", ", volunteer.getAvailability()),
+                    completedHours(volunteer.getId()),
+                    String.join(", ", volunteer.getCertificates())
+            });
+        }
     }
 
     private double completedHours(int volunteerId) {
-        return registrationRepository.findAll().stream()
-                .filter(registration -> registration.getVolunteerId() == volunteerId)
-                .filter(registration -> "Completed".equals(registration.getStatus()))
-                .mapToDouble(registration -> eventRepository.findById(registration.getEventId())
-                        .map(event -> event.getHours())
-                        .orElse(0.0))
-                .sum();
+        double total = 0.0;
+        RescueIterator<EventRegistration> iterator =
+                RegistrationCollection.from(registrationRepository.findAll()).forVolunteer(volunteerId);
+        while (iterator.hasNext()) {
+            EventRegistration registration = iterator.next();
+            if ("Completed".equalsIgnoreCase(registration.getStatus())) {
+                total += eventRepository.findById(registration.getEventId())
+                        .map(event -> event.getHours()).orElse(0.0);
+            }
+        }
+        return total;
     }
 
     private static Optional<Integer> selectedId(JTable table) {
@@ -202,17 +236,16 @@ public class VolunteerController {
 
     private static List<String> parseList(String text) {
         return Arrays.stream(text.split(","))
-                .map(String::trim)
-                .filter(value -> !value.isEmpty())
-                .distinct()
-                .collect(Collectors.toList());
+                .map(String::trim).filter(value -> !value.isEmpty())
+                .distinct().collect(Collectors.toList());
     }
 
     private void updateMatchOptions() {
         VolunteerMatchingStrategy strategy =
                 (VolunteerMatchingStrategy) view.getStrategyBox().getSelectedItem();
-        view.setMatchOptions(strategy instanceof SkillMatchingStrategy
-                ? VolunteerOptions.SKILLS
-                : VolunteerOptions.AVAILABILITIES);
+        if (strategy != null) {
+            view.setMatchOptions(strategy instanceof SkillMatchingStrategy
+                    ? VolunteerOptions.SKILLS : VolunteerOptions.AVAILABILITIES);
+        }
     }
 }
