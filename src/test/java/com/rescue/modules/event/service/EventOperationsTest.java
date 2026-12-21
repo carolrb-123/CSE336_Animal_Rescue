@@ -78,7 +78,7 @@ class EventOperationsTest {
         registrations.save(new EventRegistration(0,event.getId(),completed.getId(),"Completed",LocalDateTime.now()));
 
         assertEquals(2, operations.sendEventReminder(event.getId()));
-        assertEquals(3, communication.getFeed().getEntries().size() >= 0 ? 2 : -1); // reminder event is logged once per observer
+        assertEquals(1, communication.getFeed().getEntries().size());
         assertEquals(2, messages.findAll().size());
     }
 
