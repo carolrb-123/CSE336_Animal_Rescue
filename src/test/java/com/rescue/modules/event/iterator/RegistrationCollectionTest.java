@@ -18,12 +18,9 @@ class RegistrationCollectionTest {
     @Test
     void filtersByEventVolunteerAndStatus() {
         RegistrationCollection collection = RegistrationCollection.from(registrations);
-        assertEquals(List.of(1, 2, 4), drain(collection.forEvent(10)).stream()
-                .map(EventRegistration::getId).toList());
-        assertEquals(List.of(1, 3), drain(collection.forVolunteer(100)).stream()
-                .map(EventRegistration::getId).toList());
-        assertEquals(List.of(2), drain(collection.withStatus("completed")).stream()
-                .map(EventRegistration::getId).toList());
+        assertEquals(List.of(1, 2, 4), drain(collection.forEvent(10)).stream().map(EventRegistration::getId).toList());
+        assertEquals(List.of(1, 3), drain(collection.forVolunteer(100)).stream().map(EventRegistration::getId).toList());
+        assertEquals(List.of(2), drain(collection.withStatus("completed")).stream().map(EventRegistration::getId).toList());
     }
 
     @Test
@@ -35,7 +32,6 @@ class RegistrationCollectionTest {
     private static EventRegistration registration(int id, int event, int volunteer, String status) {
         return new EventRegistration(id, event, volunteer, status, LocalDateTime.now());
     }
-
     private static <T> List<T> drain(RescueIterator<T> iterator) {
         java.util.ArrayList<T> items = new java.util.ArrayList<>();
         while (iterator.hasNext()) items.add(iterator.next());
