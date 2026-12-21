@@ -16,12 +16,9 @@ class VolunteerCollectionTest {
     @Test
     void filtersVolunteersAndPagesTheFilteredResult() {
         VolunteerCollection collection = VolunteerCollection.from(volunteers);
-        RescueIterator<Volunteer> matches =
-                collection.filteredIterator(v -> v.getSkills().contains("Care"));
+        RescueIterator<Volunteer> matches = collection.filteredIterator(v -> v.getSkills().contains("Care"));
         assertEquals(List.of(1, 3), drain(matches).stream().map(Volunteer::getId).toList());
-
-        assertEquals(List.of(3), drain(collection.page(1, 2))
-                .stream().map(Volunteer::getId).toList());
+        assertEquals(List.of(3), drain(collection.page(1, 2)).stream().map(Volunteer::getId).toList());
     }
 
     @Test
@@ -36,7 +33,6 @@ class VolunteerCollectionTest {
         return new Volunteer(id, name, name.toLowerCase() + "@example.com", "010",
                 skills, List.of("Morning"), List.of());
     }
-
     private static <T> List<T> drain(RescueIterator<T> iterator) {
         java.util.ArrayList<T> items = new java.util.ArrayList<>();
         while (iterator.hasNext()) items.add(iterator.next());
