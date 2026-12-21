@@ -9,6 +9,7 @@ import com.rescue.modules.volunteer.iterator.VolunteerCollection;
 import com.rescue.modules.volunteer.model.Volunteer;
 import com.rescue.modules.volunteer.model.VolunteerOptions;
 import com.rescue.modules.volunteer.repository.VolunteerRepository;
+import com.rescue.modules.volunteer.service.VolunteerCertificateService;
 import com.rescue.modules.volunteer.strategy.AvailabilityMatchingStrategy;
 import com.rescue.modules.volunteer.strategy.SkillMatchingStrategy;
 import com.rescue.modules.volunteer.strategy.VolunteerMatchingStrategy;
@@ -25,6 +26,7 @@ public class VolunteerController {
     private final VolunteerRepository repository;
     private final RescueEventRepository eventRepository;
     private final EventRegistrationRepository registrationRepository;
+    private final VolunteerCertificateService certificateService;
 
     public VolunteerController(VolunteerView view, VolunteerRepository repository,
                                RescueEventRepository eventRepository,
@@ -33,6 +35,8 @@ public class VolunteerController {
         this.repository = repository;
         this.eventRepository = eventRepository;
         this.registrationRepository = registrationRepository;
+        this.certificateService = new VolunteerCertificateService(
+                repository, registrationRepository, eventRepository);
 
         view.getBackButton().addActionListener(e -> view.dispose());
         view.getAddButton().addActionListener(e -> addVolunteer());
@@ -51,6 +55,7 @@ public class VolunteerController {
         view.getMatchButton().addActionListener(e -> findVolunteers());
         view.setVolunteerSearchCriteria();
         view.getSearchButton().addActionListener(e -> searchVolunteers());
+        view.getCertificateButton().addActionListener(e -> generateCertificate());
         view.getClearSearchButton().addActionListener(e -> {
             view.getSearchField().setText("");
             view.getSkillFilterBox().setSelectedIndex(0);
@@ -150,6 +155,34 @@ public class VolunteerController {
                     String.join(", ", volunteer.getAvailability()),
                     completedHours(volunteer.getId())
             });
+        }
+    }
+
+    private void generateCertificate() {
+        Optional<Integer> selectedId = selectedId(view.getVolunteerTable());
+        if (selectedId.isEmpty()) {
+            view.showMessage("Select a volunteer before preparing a service certificate.");
+            return;
+        }
+        try {
+            VolunteerCertificateService.CertificateData certificate =
+                    certificateService.prepare(selectedId.get());
+            StringBuilder message = new StringBuilder("VOLUNTEER SERVICE CERTIFICATE\\n")
+                    .append("Volunteer: ").append(certificate.volunteerName()).append("\\n")
+                    .append("Email: ").append(certificate.volunteerEmail()).append("\\n")
+                    .append("Verified completed hours: ").append(certificate.completedHours()).append("\\n\\n")
+                    .append("Completed events:\\n");
+            if (certificate.completedEvents().isEmpty()) {
+                message.append("No completed event attendance recorded.");
+            } else {
+                certificate.completedEvents().forEach(event -> message
+                        .append("• ").append(event.eventName()).append(" — ")
+                        .append(event.eventDate()).append(" — ")
+                        .append(event.creditedHours()).append(" hours\\n"));
+            }
+            view.showMessage(message.toString());
+        } catch (IllegalArgumentException ex) {
+            view.showMessage(ex.getMessage());
         }
     }
 
