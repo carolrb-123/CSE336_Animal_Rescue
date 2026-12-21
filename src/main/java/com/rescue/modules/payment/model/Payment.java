@@ -16,6 +16,9 @@ public class Payment implements Entity {
     private String cardLastFour;
 
     private final LocalDateTime createdAt;
+    // What the money is for: "DONATION" (donationId = donation id)
+    // or "ADOPTION" (donationId = adoption record id). Added for AdoptionFacade.
+    private String purpose = "DONATION";
 
     public Payment(
             int donationId,
@@ -46,6 +49,17 @@ public class Payment implements Entity {
 
         this.status = PaymentStatus.PENDING;
         this.createdAt = LocalDateTime.now();
+    }
+
+    // Used by AdoptionFacade: the same kind of payment, but for an adoption fee.
+    public static Payment forAdoption(int adoptionId, double amount, PaymentMethod method) {
+        Payment payment = new Payment(adoptionId, amount, method);
+        payment.purpose = "ADOPTION";
+        return payment;
+    }
+
+    public String getPurpose() {
+        return purpose;
     }
 
     public int getId() {

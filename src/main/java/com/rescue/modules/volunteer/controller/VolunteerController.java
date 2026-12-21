@@ -14,6 +14,9 @@ import com.rescue.modules.volunteer.strategy.AvailabilityMatchingStrategy;
 import com.rescue.modules.volunteer.strategy.SkillMatchingStrategy;
 import com.rescue.modules.volunteer.strategy.VolunteerMatchingStrategy;
 import com.rescue.modules.volunteer.view.VolunteerView;
+import com.rescue.modules.communication.facade.CommunicationFacade;
+import com.rescue.modules.shared.Contact;
+import com.rescue.modules.shared.RecipientType;
 
 import javax.swing.JTable;
 import java.util.Arrays;
@@ -68,6 +71,11 @@ public class VolunteerController {
         try {
             Volunteer volunteer = readVolunteer(0);
             repository.save(volunteer);
+
+            // Observer (US-21): the new volunteer gets a welcome message.
+            CommunicationFacade.getInstance().personRegistered(
+                    new Contact(volunteer.getName(), volunteer.getEmail(), volunteer.getPhone()),
+                    RecipientType.VOLUNTEER);
             refreshTable();
             view.clearVolunteerFields();
             view.showMessage("Volunteer added successfully!");

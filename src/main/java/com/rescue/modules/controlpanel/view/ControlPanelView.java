@@ -11,6 +11,7 @@ public class ControlPanelView extends JFrame {
 
     private final JButton animalBtn = new RoundedButton("Animal Management");
     private final JButton adopterBtn = new RoundedButton("Adopter Management");
+    private final JButton adoptionBtn = new RoundedButton("Adoptions");
     private final JButton donationBtn = new RoundedButton("Donation Management");
     private final JButton volunteerBtn = new RoundedButton("Volunteer Management");
     private final JButton eventBtn = new RoundedButton("Event Management");
@@ -22,7 +23,7 @@ public class ControlPanelView extends JFrame {
 
     public ControlPanelView() {
         setTitle("Animal Rescue | Control Panel");
-        setSize(520, 670);
+        setSize(520, 720);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -43,12 +44,13 @@ public class ControlPanelView extends JFrame {
         sessionBar.add(logoutBtn, BorderLayout.EAST);
         headerPanel.add(sessionBar, BorderLayout.SOUTH);
 
-        JPanel buttonGrid = new JPanel(new GridLayout(10, 1, 10, 10));
+        JPanel buttonGrid = new JPanel(new GridLayout(11, 1, 10, 10));
         buttonGrid.setBackground(WHITE);
         buttonGrid.setBorder(BorderFactory.createEmptyBorder(18, 20, 18, 20));
 
         buttonGrid.add(animalBtn);
         buttonGrid.add(adopterBtn);
+        buttonGrid.add(adoptionBtn);
         buttonGrid.add(donationBtn);
         buttonGrid.add(volunteerBtn);
         buttonGrid.add(eventBtn);
@@ -69,6 +71,7 @@ public class ControlPanelView extends JFrame {
 
     public JButton getAnimalBtn() { return animalBtn; }
     public JButton getAdopterBtn() { return adopterBtn; }
+    public JButton getAdoptionBtn() { return adoptionBtn; }
     public JButton getDonationBtn() { return donationBtn; }
     public JButton getVolunteerBtn() { return volunteerBtn; }
     public JButton getEventBtn() { return eventBtn; }

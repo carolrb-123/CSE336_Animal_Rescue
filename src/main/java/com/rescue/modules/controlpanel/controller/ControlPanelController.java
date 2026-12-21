@@ -6,11 +6,11 @@ import com.rescue.core.singleton.UserSession;
 import com.rescue.modules.adopter.controller.AdopterController;
 import com.rescue.modules.adopter.repository.AdopterRepository;
 import com.rescue.modules.adopter.view.AdopterView;
+import com.rescue.modules.adoption.controller.AdoptionCheckoutController;
+import com.rescue.modules.adoption.view.AdoptionView;
 import com.rescue.modules.animal.controller.AnimalController;
 import com.rescue.modules.animal.repository.AnimalRepository;
 import com.rescue.modules.animal.view.AnimalView;
-import com.rescue.modules.communication.CommunicationController;
-import com.rescue.modules.communication.CommunicationModule;
 import com.rescue.modules.controlpanel.view.ControlPanelView;
 import com.rescue.modules.donation.DonationController;
 import com.rescue.modules.donation.DonationRepository;
@@ -36,6 +36,9 @@ import com.rescue.modules.volunteer.repository.VolunteerRepository;
 import com.rescue.modules.volunteer.view.VolunteerView;
 import com.rescue.modules.user.controller.SystemSettingsController;
 import com.rescue.modules.user.view.SystemSettingsView;
+
+import com.rescue.modules.communication.facade.CommunicationFacade;
+
 
 public class ControlPanelController {
     private final ControlPanelView view;
@@ -64,6 +67,7 @@ public class ControlPanelController {
 
         view.getAnimalBtn().setEnabled(isAdmin || isVolunteer || isDonor);
         view.getAdopterBtn().setEnabled(isAdmin || isVolunteer);
+        view.getAdoptionBtn().setEnabled(isAdmin || isVolunteer);
         view.getDonationBtn().setEnabled(isAdmin || isDonor);
         view.getVolunteerBtn().setEnabled(isAdmin || isVolunteer);
         view.getEventBtn().setEnabled(isAdmin || isVolunteer || isDonor);
@@ -77,6 +81,7 @@ public class ControlPanelController {
     private void initController() {
         view.getAnimalBtn().addActionListener(e -> openAnimalModule());
         view.getAdopterBtn().addActionListener(e -> openAdopterModule());
+        view.getAdoptionBtn().addActionListener(e -> openAdoptionModule());
         view.getDonationBtn().addActionListener(e -> openDonationModule());
         view.getVolunteerBtn().addActionListener(e -> openVolunteerModule());
         view.getEventBtn().addActionListener(e -> openEventModule());
@@ -104,6 +109,11 @@ public class ControlPanelController {
         AdopterView adopterView = new AdopterView();
         new AdopterController(adopterView, new AdopterRepository());
         adopterView.setVisible(true);
+    }
+
+    private void openAdoptionModule() {
+        AdoptionCheckoutController controller = new AdoptionCheckoutController(new AdoptionView());
+        controller.getView().setVisible(true);
     }
 
     private void openDonationModule() {
@@ -154,9 +164,7 @@ public class ControlPanelController {
     }
 
     private void openCommunicationModule() {
-        CommunicationModule module = CommunicationModule.getInstance();
-        CommunicationController commsController = module.createController();
-        commsController.getView().setVisible(true);
+        CommunicationFacade.getInstance().openScreen();
     }
 
     private void openSettingsModule() {

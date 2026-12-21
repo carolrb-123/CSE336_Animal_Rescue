@@ -6,6 +6,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.ActionListener;
 import com.rescue.modules.donation.factory.DonationType;
+import com.rescue.modules.payment.model.PaymentMethod;
 
 public class DonationView extends JFrame {
     private final JButton  backBtn =
@@ -28,6 +29,11 @@ public class DonationView extends JFrame {
             new JComboBox<>(DonationType.values());
 
     private final JTextField amountField = new JTextField(20);
+
+    // Payment (used for Online donations only)
+    private final JComboBox<PaymentMethod> paymentBox =
+            new JComboBox<>(PaymentMethod.values());
+    private final JTextField cardLastFourField = new JTextField(20);
     private final JTextField receiptField = new JTextField(20);
 
     private final JCheckBox recurringCheckBox =
@@ -46,7 +52,7 @@ public class DonationView extends JFrame {
 
     public DonationView() {
         setTitle("Animal Rescue | Donations");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setMinimumSize(new Dimension(650, 650));
 
         JPanel mainPanel = new JPanel(new BorderLayout(0, 20));
@@ -85,6 +91,10 @@ public class DonationView extends JFrame {
         styleField(emailField);
         styleField(phoneField);
         styleField(amountField);
+        styleField(cardLastFourField);
+        paymentBox.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        paymentBox.setBackground(WHITE);
+        paymentBox.setPreferredSize(new Dimension(250, 38));
         styleField(receiptField);
 
         typeBox.setFont(new Font("SansSerif", Font.PLAIN, 14));
@@ -97,6 +107,8 @@ public class DonationView extends JFrame {
         addField(formCard, "Phone Number", phoneField, row++);
         addField(formCard, "Donation Type", typeBox, row++);
         addField(formCard, "Amount (EGP)", amountField, row++);
+        addField(formCard, "Payment Method", paymentBox, row++);
+        addField(formCard, "Card Last 4 Digits", cardLastFourField, row++);
         addField(formCard, "Receipt Message", receiptField, row++);
 
         recurringCheckBox.setBackground(WHITE);
@@ -171,6 +183,17 @@ public class DonationView extends JFrame {
         inMemoryOfCheckBox.addActionListener(e ->
                 memoryNameField.setEnabled(
                         inMemoryOfCheckBox.isSelected()));
+
+        typeBox.addActionListener(e -> updatePaymentFields());
+        paymentBox.addActionListener(e -> updatePaymentFields());
+        updatePaymentFields();
+    }
+
+    // Only Online donations are paid here, and only a card needs the last 4 digits.
+    private void updatePaymentFields() {
+        boolean online = getDonationType() == DonationType.ONLINE;
+        paymentBox.setEnabled(online);
+        cardLastFourField.setEnabled(online && getPaymentMethod() == PaymentMethod.CARD);
     }
 
     private void styleField(JTextField field) {
@@ -233,6 +256,14 @@ public class DonationView extends JFrame {
         return receiptField.getText().trim();
     }
 
+    public PaymentMethod getPaymentMethod() {
+        return (PaymentMethod) paymentBox.getSelectedItem();
+    }
+
+    public String getCardLastFour() {
+        return cardLastFourField.getText().trim();
+    }
+
     public boolean isRecurringSelected() {
         return recurringCheckBox.isSelected();
     }
@@ -264,6 +295,8 @@ public class DonationView extends JFrame {
         amountField.setText("");
         receiptField.setText("");
         typeBox.setSelectedIndex(0);
+        paymentBox.setSelectedIndex(0);
+        cardLastFourField.setText("");
         recurringCheckBox.setSelected(false);
         inMemoryOfCheckBox.setSelected(false);
         memoryNameField.setText("");

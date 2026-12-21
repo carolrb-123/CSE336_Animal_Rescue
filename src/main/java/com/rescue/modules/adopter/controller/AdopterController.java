@@ -9,8 +9,8 @@ import javax.swing.SwingUtilities;
 import com.rescue.modules.adopter.model.Adopter;
 import com.rescue.modules.adopter.repository.AdopterRepository;
 import com.rescue.core.repository.RepositoryEvent;
-import com.rescue.modules.communication.strategy.EmailNotificationStrategy;
-import com.rescue.modules.communication.strategy.NotificationStrategy;
+import com.rescue.modules.communication.facade.CommunicationFacade;
+import com.rescue.modules.shared.RecipientType;
 import com.rescue.modules.communication.observer.Observer;
 import com.rescue.modules.adopter.view.AdopterView;
 
@@ -18,7 +18,6 @@ public class AdopterController {
 
     private final AdopterView view;
     private final AdopterRepository repository;
-        private final NotificationStrategy notificationStrategy;
         private final Observer<RepositoryEvent<Adopter>> repositoryObserver = event -> {
                 if (SwingUtilities.isEventDispatchThread()) {
                         refreshTable();
@@ -30,17 +29,9 @@ public class AdopterController {
     public AdopterController(
             AdopterView view,
             AdopterRepository repository) {
-                this(view, repository, new EmailNotificationStrategy());
-        }
-
-        public AdopterController(
-                        AdopterView view,
-                        AdopterRepository repository,
-                        NotificationStrategy notificationStrategy) {
 
         this.view = view;
         this.repository = repository;
-                this.notificationStrategy = notificationStrategy;
                 repository.addObserver(repositoryObserver);
                 view.addWindowListener(new WindowAdapter() {
                         @Override
@@ -102,7 +93,8 @@ public class AdopterController {
         );
 
         repository.save(adopter);
-        notificationStrategy.send(adopter, "Your adopter profile was added successfully.");
+        // Observer (US-21): tell the Communication part, it sends the adopter a welcome email.
+        CommunicationFacade.getInstance().personRegistered(adopter, RecipientType.ADOPTER);
         clearFields();
         view.showMessage("Adopter added successfully!");
     }
@@ -171,7 +163,8 @@ public class AdopterController {
 
             repository.save(updatedAdopter);
 
-            notificationStrategy.send(updatedAdopter, "Your adopter profile was updated successfully.");
+            CommunicationFacade.getInstance().sendMessage(updatedAdopter, RecipientType.ADOPTER,
+                    "Your adopter profile was updated successfully.");
             clearFields();
 
             view.showMessage(

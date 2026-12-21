@@ -10,8 +10,7 @@ import com.rescue.core.repository.RepositoryEvent;
 import com.rescue.modules.animal.model.Animal;
 import com.rescue.modules.animal.repository.AnimalRepository;
 import com.rescue.modules.animal.view.AnimalView;
-import com.rescue.modules.communication.CommunicationModule;
-import com.rescue.modules.communication.observer.AnimalStatusChanged;
+import com.rescue.modules.communication.facade.CommunicationFacade;
 import com.rescue.modules.communication.observer.Observer;
 
 public class AnimalController {
@@ -94,15 +93,8 @@ public class AnimalController {
             repository.save(animal);
 
             if (animal.isAvailableForAdoption()) {
-                CommunicationModule.getInstance().getAnimalSubject().publish(
-                        new AnimalStatusChanged(
-                                animal.getId(),
-                                animal.getName(),
-                                "NEW",
-                                "AVAILABLE",
-                                null
-                        )
-                );
+                CommunicationFacade.getInstance().animalStatusChanged(
+                        animal.getId(), animal.getName(), "NEW", "AVAILABLE", null);
             }
 
             refreshTable();
@@ -166,15 +158,8 @@ public class AnimalController {
             String newStatus = statusOf(updatedAnimal);
 
             if (!oldStatus.equals(newStatus)) {
-                CommunicationModule.getInstance().getAnimalSubject().publish(
-                        new AnimalStatusChanged(
-                                id,
-                                name,
-                                oldStatus,
-                                newStatus,
-                                null
-                        )
-                );
+                CommunicationFacade.getInstance().animalStatusChanged(
+                        id, name, oldStatus, newStatus, null);
             }
 
             refreshTable();
@@ -205,7 +190,12 @@ public class AnimalController {
                 return;
             }
 
+            Animal removed = repository.findById(id).get();
             repository.delete(id);
+
+            // Observer (US-21): tell the Communication part the animal left the system.
+            CommunicationFacade.getInstance().animalStatusChanged(
+                    id, removed.getName(), statusOf(removed), "REMOVED", null);
 
             clearFields();
 

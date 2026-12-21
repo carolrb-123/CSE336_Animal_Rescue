@@ -1,6 +1,6 @@
 package com.rescue.modules.event.service;
 
-import com.rescue.modules.communication.CommunicationModule;
+import com.rescue.modules.communication.facade.CommunicationFacade;
 import com.rescue.modules.communication.MemoryMessageRepository;
 import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
@@ -22,7 +22,7 @@ class EventOperationsTest {
     private EventRegistrationRepository registrations;
     private VolunteerRepository volunteers;
     private MemoryMessageRepository messages;
-    private CommunicationModule communication;
+    private CommunicationFacade communication;
     private EventOperations operations;
 
     @BeforeEach
@@ -31,7 +31,7 @@ class EventOperationsTest {
         registrations = new EventRegistrationRepository();
         volunteers = new VolunteerRepository();
         messages = new MemoryMessageRepository();
-        communication = new CommunicationModule(messages, "Rescue", new Contact("Coordinator", null, "010"));
+        communication = new CommunicationFacade(messages, "Rescue", new Contact("Coordinator", null, "010"));
         operations = new EventOperations(events, registrations, volunteers, communication);
     }
 

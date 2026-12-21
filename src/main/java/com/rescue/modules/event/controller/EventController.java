@@ -1,8 +1,7 @@
 package com.rescue.modules.event.controller;
 
 import com.rescue.core.iterator.RescueIterator;
-import com.rescue.modules.communication.CommunicationModule;
-import com.rescue.modules.communication.observer.EventUpdated;
+import com.rescue.modules.communication.facade.CommunicationFacade;
 import com.rescue.modules.event.iterator.RegistrationCollection;
 import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
@@ -40,7 +39,7 @@ public class EventController {
         this.volunteerRepository = volunteerRepository;
         this.registrationRepository = registrationRepository;
         this.operations = new EventOperations(eventRepository, registrationRepository,
-                volunteerRepository, CommunicationModule.getInstance());
+                volunteerRepository, CommunicationFacade.getInstance());
         this.ticketService = new EventTicketService(registrationRepository, eventRepository, volunteerRepository);
 
         view.getBackButton().addActionListener(e -> view.dispose());
@@ -72,7 +71,13 @@ public class EventController {
 
     private void addEvent() {
         try {
-            eventRepository.save(readEvent(0));
+            RescueEvent event = readEvent(0);
+            eventRepository.save(event);
+
+            // Observer (US-21): a new event goes on the dashboard.
+            CommunicationFacade.getInstance().eventUpdated(event.getId(), event.getName(),
+                    "New event on " + event.getDate() + " at " + event.getLocation() + ".", null);
+
             refreshTables();
             view.clearEventFields();
             view.showMessage("Event added successfully!");
@@ -97,9 +102,10 @@ public class EventController {
             eventRepository.save(updated);
             List<Recipient> participants = operations.recipientsFor(id,
                     List.of("Registered", "Confirmed", "Completed"));
-            CommunicationModule.getInstance().getEventSubject().publish(
-                    new EventUpdated(id, updated.getName(),
-                            "Updated: " + updated.getDate() + " at " + updated.getLocation(), participants));
+
+            // Observer (US-21): everyone registered for the event is told about the change.
+            CommunicationFacade.getInstance().eventUpdated(id, updated.getName(),
+                    "Updated: " + updated.getDate() + " at " + updated.getLocation(), participants);
             refreshTables();
             view.clearEventFields();
             view.showMessage("Event updated successfully!");
@@ -147,7 +153,12 @@ public class EventController {
             view.showMessage("Remove this event's volunteer registrations before deleting the event.");
             return;
         }
+        RescueEvent removed = eventRepository.findById(id.get()).get();
         eventRepository.delete(id.get());
+
+        // Observer (US-21): the cancelled event goes on the dashboard.
+        CommunicationFacade.getInstance().eventUpdated(removed.getId(), removed.getName(),
+                "Cancelled.", null);
         refreshTables();
         view.clearEventFields();
         view.showMessage("Event deleted successfully!");
@@ -188,6 +199,17 @@ public class EventController {
                     .map(EventRegistration::getRegisteredAt).orElseGet(LocalDateTime::now);
             registrationRepository.save(new EventRegistration(
                     id, event.getId(), volunteer.getId(), status, registeredAt));
+
+            // Observer (US-21): the volunteer gets a message about the registration.
+            String change;
+            if (update) {
+                change = "your registration status is now " + status + ".";
+            } else {
+                change = "you are registered for " + event.getDate() + " at " + event.getLocation()
+                        + " (status: " + status + ").";
+            }
+            CommunicationFacade.getInstance().eventUpdated(event.getId(), event.getName(), change,
+                    oneVolunteer(volunteer));
             refreshTables();
             view.clearRegistrationFields();
             view.showMessage(update ? "Registration updated successfully!"
@@ -204,10 +226,26 @@ public class EventController {
             view.showMessage("Select an existing registration to delete.");
             return;
         }
+        EventRegistration removed = registrationRepository.findById(id.get()).get();
         registrationRepository.delete(id.get());
+
+        // Observer (US-21): the volunteer is told the registration was cancelled.
+        Optional<RescueEvent> event = eventRepository.findById(removed.getEventId());
+        Optional<Volunteer> volunteer = volunteerRepository.findById(removed.getVolunteerId());
+        if (event.isPresent() && volunteer.isPresent()) {
+            CommunicationFacade.getInstance().eventUpdated(event.get().getId(), event.get().getName(),
+                    "your registration was cancelled.", oneVolunteer(volunteer.get()));
+        }
         refreshTables();
         view.clearRegistrationFields();
         view.showMessage("Registration deleted successfully!");
+    }
+
+    // A list with one volunteer, as a Recipient the Communication part can message.
+    private List<Recipient> oneVolunteer(Volunteer volunteer) {
+        List<Recipient> list = new ArrayList<>();
+        list.add(new Contact(volunteer.getName(), volunteer.getEmail(), volunteer.getPhone()));
+        return list;
     }
 
     private void recordAttendance() {
