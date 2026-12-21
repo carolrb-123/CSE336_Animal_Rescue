@@ -63,6 +63,7 @@ public class VolunteerView extends JFrame {
     private final JComboBox<String> skillFilterBox = new JComboBox<>();
     private final JButton searchButton = new RoundedButton("Search");
     private final JButton clearSearchButton = new RoundedButton("Reset");
+    private final JButton certificateButton = new RoundedButton("Prepare Certificate");
 
     public VolunteerView() {
         setTitle("Animal Rescue | Volunteers");
@@ -107,7 +108,7 @@ public class VolunteerView extends JFrame {
         addField(formCard, "Certificates (comma-separated)", certificatesField, row++);
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         buttons.setBackground(WHITE);
-        for (JButton button : new JButton[]{addButton, updateButton, deleteButton, clearButton}) {
+        for (JButton button : new JButton[]{addButton, updateButton, deleteButton, clearButton, certificateButton}) {
             styleButton(button); buttons.add(button);
         }
         GridBagConstraints c = new GridBagConstraints();
@@ -238,4 +239,5 @@ public class VolunteerView extends JFrame {
     public JComboBox<String> getSkillFilterBox(){return skillFilterBox;}
     public JButton getSearchButton(){return searchButton;}
     public JButton getClearSearchButton(){return clearSearchButton;}
+    public JButton getCertificateButton(){return certificateButton;}
 }
