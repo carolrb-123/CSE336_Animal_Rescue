@@ -77,4 +77,10 @@ public class VolunteerCertificateGenerator extends DocumentGenerator {
         return LINE + "\n"
                 + "Thank you for your time and care, " + volunteer.getName() + ".\n";
     }
+
+    // Hook (step selection): a certificate is signed by the coordinator, so we turn the signature step on.
+    @Override
+    protected boolean wantsSignature() {
+        return true;
+    }
 }

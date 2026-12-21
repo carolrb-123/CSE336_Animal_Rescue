@@ -145,6 +145,13 @@ class DocumentGeneratorTest {
         assertTrue(certificate.contains("completed 4.0 hours"));
         assertTrue(certificate.contains("Adoption Day"));
         assertFalse(certificate.contains("Vaccination Drive"));
+        assertTrue(certificate.contains("Signed:"));   // the hook turned the signature step on
+    }
+
+    @Test
+    void theSignatureStepIsOffByDefault() {
+        String text = new StepRecorder().generate();
+        assertFalse(text.contains("Signed:"));
     }
 
     @Test
