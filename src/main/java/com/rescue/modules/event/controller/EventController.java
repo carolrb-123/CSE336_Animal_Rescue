@@ -1,31 +1,34 @@
 package com.rescue.modules.event.controller;
 
+import com.rescue.core.iterator.RescueIterator;
+import com.rescue.modules.communication.CommunicationModule;
+import com.rescue.modules.communication.observer.EventUpdated;
+import com.rescue.modules.event.iterator.RegistrationCollection;
 import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
 import com.rescue.modules.event.repository.EventRegistrationRepository;
 import com.rescue.modules.event.repository.RescueEventRepository;
-import com.rescue.modules.volunteer.repository.VolunteerRepository;
+import com.rescue.modules.event.service.EventOperations;
 import com.rescue.modules.event.view.EventView;
 import com.rescue.modules.shared.Contact;
 import com.rescue.modules.shared.Recipient;
 import com.rescue.modules.volunteer.model.Volunteer;
-import com.rescue.modules.communication.CommunicationModule;
-import com.rescue.modules.communication.observer.EventUpdated;
-import java.util.ArrayList;
+import com.rescue.modules.volunteer.repository.VolunteerRepository;
 
 import javax.swing.JTable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 public class EventController {
-
     private final EventView view;
     private final RescueEventRepository eventRepository;
     private final VolunteerRepository volunteerRepository;
     private final EventRegistrationRepository registrationRepository;
+    private final EventOperations operations;
 
     public EventController(EventView view, RescueEventRepository eventRepository,
                            VolunteerRepository volunteerRepository,
@@ -34,6 +37,8 @@ public class EventController {
         this.eventRepository = eventRepository;
         this.volunteerRepository = volunteerRepository;
         this.registrationRepository = registrationRepository;
+        this.operations = new EventOperations(eventRepository, registrationRepository,
+                volunteerRepository, CommunicationModule.getInstance());
 
         view.getBackButton().addActionListener(e -> view.dispose());
         view.getAddButton().addActionListener(e -> addEvent());
@@ -43,13 +48,20 @@ public class EventController {
         view.getEventTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) loadSelectedEvent();
         });
-
         view.getAddRegistrationButton().addActionListener(e -> saveRegistration(false));
         view.getUpdateRegistrationButton().addActionListener(e -> saveRegistration(true));
         view.getDeleteRegistrationButton().addActionListener(e -> deleteRegistration());
         view.getClearRegistrationButton().addActionListener(e -> view.clearRegistrationFields());
         view.getRegistrationTable().getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) loadSelectedRegistration();
+        });
+        view.getAttendanceButton().addActionListener(e -> recordAttendance());
+        view.getReminderButton().addActionListener(e -> sendReminder());
+        view.getRegistrationSearchButton().addActionListener(e -> searchRegistrations());
+        view.getClearRegistrationSearchButton().addActionListener(e -> {
+            view.getRegistrationSearchField().setText("");
+            view.getRegistrationStatusFilter().setSelectedIndex(0);
+            refreshTables();
         });
         refreshTables();
     }
@@ -79,22 +91,11 @@ public class EventController {
             }
             RescueEvent updated = readEvent(id);
             eventRepository.save(updated);
-
-            // Tell the Communication part: every volunteer registered for this event gets a message.
-            List<Recipient> participants = new ArrayList<>();
-            for (EventRegistration registration : registrationRepository.findAll()) {
-                if (registration.getEventId() == id) {
-                    Optional<Volunteer> volunteer = volunteerRepository.findById(registration.getVolunteerId());
-                    if (volunteer.isPresent()) {
-                        Volunteer v = volunteer.get();
-                        participants.add(new Contact(v.getName(), v.getEmail(), v.getPhone()));
-                    }
-                }
-            }
+            List<Recipient> participants = operations.recipientsFor(id,
+                    List.of("Registered", "Confirmed", "Completed"));
             CommunicationModule.getInstance().getEventSubject().publish(
                     new EventUpdated(id, updated.getName(),
                             "Updated: " + updated.getDate() + " at " + updated.getLocation(), participants));
-
             refreshTables();
             view.clearEventFields();
             view.showMessage("Event updated successfully!");
@@ -111,7 +112,7 @@ public class EventController {
         List<String> skills = view.getSkillsList().getSelectedValuesList();
         String description = view.getDescriptionField().getText().trim();
         String hoursText = view.getHoursField().getText().trim();
-        if (name.isEmpty() || type.isEmpty() || dateText.isEmpty()
+        if (name.isEmpty() || type == null || dateText.isEmpty()
                 || location.isEmpty() || description.isEmpty() || hoursText.isEmpty()) {
             throw new IllegalArgumentException(
                     "Please fill in the event name, type, date, location, description, and hours.");
@@ -136,8 +137,9 @@ public class EventController {
             view.showMessage("Select an event from the table to delete.");
             return;
         }
-        if (registrationRepository.findAll().stream()
-                .anyMatch(registration -> registration.getEventId() == id.get())) {
+        RescueIterator<EventRegistration> registrations =
+                RegistrationCollection.from(registrationRepository.findAll()).forEvent(id.get());
+        if (registrations.hasNext()) {
             view.showMessage("Remove this event's volunteer registrations before deleting the event.");
             return;
         }
@@ -163,12 +165,10 @@ public class EventController {
                 view.showMessage("Select an existing registration or enter a valid ID.");
                 return;
             }
-
             RescueEvent event = (RescueEvent) view.getEventBox().getSelectedItem();
-            com.rescue.modules.volunteer.model.Volunteer volunteer =
-                    (com.rescue.modules.volunteer.model.Volunteer) view.getVolunteerBox().getSelectedItem();
+            Volunteer volunteer = (Volunteer) view.getVolunteerBox().getSelectedItem();
             String status = (String) view.getStatusBox().getSelectedItem();
-            if (event == null || volunteer == null) {
+            if (event == null || volunteer == null || status == null) {
                 view.showMessage("Create at least one event and one volunteer before registering.");
                 return;
             }
@@ -181,13 +181,13 @@ public class EventController {
                 return;
             }
             LocalDateTime registeredAt = registrationRepository.findById(id)
-                    .map(EventRegistration::getRegisteredAt)
-                    .orElseGet(LocalDateTime::now);
+                    .map(EventRegistration::getRegisteredAt).orElseGet(LocalDateTime::now);
             registrationRepository.save(new EventRegistration(
                     id, event.getId(), volunteer.getId(), status, registeredAt));
             refreshTables();
             view.clearRegistrationFields();
-            view.showMessage(update ? "Registration updated successfully!" : "Volunteer registered successfully!");
+            view.showMessage(update ? "Registration updated successfully!"
+                    : "Volunteer registered successfully!");
         } catch (IllegalArgumentException ex) {
             view.showMessage(ex.getMessage());
         }
@@ -206,6 +206,53 @@ public class EventController {
         view.showMessage("Registration deleted successfully!");
     }
 
+    private void recordAttendance() {
+        Optional<Integer> id = selectedId(view.getRegistrationTable());
+        if (id.isEmpty()) {
+            view.showMessage("Select a registration to record attendance.");
+            return;
+        }
+        try {
+            operations.recordAttendance(id.get());
+            refreshTables();
+            view.showMessage("Attendance recorded. The volunteer's completed hours have been updated.");
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            view.showMessage(ex.getMessage());
+        }
+    }
+
+    private void sendReminder() {
+        Optional<Integer> id = selectedId(view.getEventTable());
+        if (id.isEmpty()) {
+            view.showMessage("Select an event before sending a reminder.");
+            return;
+        }
+        try {
+            int recipients = operations.sendEventReminder(id.get());
+            view.showMessage("Reminder processed for " + recipients + " registered/confirmed volunteer(s).");
+        } catch (IllegalArgumentException ex) {
+            view.showMessage(ex.getMessage());
+        }
+    }
+
+    private void searchRegistrations() {
+        String query = view.getRegistrationSearchField().getText().trim().toLowerCase();
+        String selectedStatus = (String) view.getRegistrationStatusFilter().getSelectedItem();
+        RescueIterator<EventRegistration> iterator =
+                RegistrationCollection.from(registrationRepository.findAll())
+                        .filteredIterator(registration -> {
+                            boolean statusMatches = selectedStatus == null || "All statuses".equals(selectedStatus)
+                                    || registration.getStatus().equalsIgnoreCase(selectedStatus);
+                            boolean textMatches = query.isEmpty()
+                                    || eventRepository.findById(registration.getEventId())
+                                    .map(event -> event.getName().toLowerCase().contains(query)).orElse(false)
+                                    || volunteerRepository.findById(registration.getVolunteerId())
+                                    .map(volunteer -> volunteer.getName().toLowerCase().contains(query)).orElse(false);
+                            return statusMatches && textMatches;
+                        });
+        populateRegistrationTable(iterator);
+    }
+
     private void loadSelectedEvent() {
         int row = selectedModelRow(view.getEventTable());
         if (row < 0) return;
@@ -218,9 +265,7 @@ public class EventController {
             view.getSkillsList().clearSelection();
             event.getRequiredSkills().forEach(skill -> {
                 int index = com.rescue.modules.volunteer.model.VolunteerOptions.SKILLS.indexOf(skill);
-                if (index >= 0) {
-                    view.getSkillsList().addSelectionInterval(index, index);
-                }
+                if (index >= 0) view.getSkillsList().addSelectionInterval(index, index);
             });
             view.getDescriptionField().setText(event.getDescription());
             view.getHoursField().setText(String.valueOf(event.getHours()));
@@ -255,30 +300,26 @@ public class EventController {
 
     private void refreshTables() {
         view.getTableModel().setRowCount(0);
-        eventRepository.findAll().forEach(event ->
-                view.getTableModel().addRow(new Object[]{
-                        event.getId(),
-                        event.getName(),
-                        event.getType(),
-                        event.getDate(),
-                        event.getLocation(),
-                        String.join(", ", event.getRequiredSkills()),
-                        event.getDescription(),
-                        event.getHours()
-                }));
-
+        eventRepository.findAll().forEach(event -> view.getTableModel().addRow(new Object[]{
+                event.getId(), event.getName(), event.getType(), event.getDate(),
+                event.getLocation(), String.join(", ", event.getRequiredSkills()),
+                event.getDescription(), event.getHours()
+        }));
         view.setRegistrationOptions(eventRepository.findAll(), volunteerRepository.findAll());
+        populateRegistrationTable(RegistrationCollection.from(registrationRepository.findAll()).iterator());
+    }
+
+    private void populateRegistrationTable(RescueIterator<EventRegistration> iterator) {
         view.getRegistrationTableModel().setRowCount(0);
-        registrationRepository.findAll().forEach(registration -> {
+        while (iterator.hasNext()) {
+            EventRegistration registration = iterator.next();
             String eventName = eventRepository.findById(registration.getEventId())
                     .map(RescueEvent::getName).orElse("Missing event");
             String volunteerName = volunteerRepository.findById(registration.getVolunteerId())
-                    .map(com.rescue.modules.volunteer.model.Volunteer::getName).orElse("Missing volunteer");
-            view.getRegistrationTableModel().addRow(new Object[]{
-                    registration.getId(), eventName, volunteerName,
-                    registration.getStatus(), registration.getRegisteredAt()
-            });
-        });
+                    .map(Volunteer::getName).orElse("Missing volunteer");
+            view.getRegistrationTableModel().addRow(new Object[]{registration.getId(),
+                    eventName, volunteerName, registration.getStatus(), registration.getRegisteredAt()});
+        }
     }
 
     private static Optional<Integer> selectedId(JTable table) {
@@ -289,11 +330,8 @@ public class EventController {
 
     private static Optional<Integer> selectedOrEnteredId(JTable table, String text) {
         if (!text.isBlank()) {
-            try {
-                return Optional.of(parseId(text));
-            } catch (IllegalArgumentException ex) {
-                return Optional.empty();
-            }
+            try { return Optional.of(parseId(text)); }
+            catch (IllegalArgumentException ex) { return Optional.empty(); }
         }
         int row = selectedModelRow(table);
         if (row < 0) return Optional.empty();
@@ -314,5 +352,4 @@ public class EventController {
             throw new IllegalArgumentException("Enter a valid ID.");
         }
     }
-
 }
