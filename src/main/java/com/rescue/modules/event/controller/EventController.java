@@ -9,6 +9,7 @@ import com.rescue.modules.event.model.RescueEvent;
 import com.rescue.modules.event.repository.EventRegistrationRepository;
 import com.rescue.modules.event.repository.RescueEventRepository;
 import com.rescue.modules.event.service.EventOperations;
+import com.rescue.modules.event.service.EventTicketService;
 import com.rescue.modules.event.view.EventView;
 import com.rescue.modules.shared.Contact;
 import com.rescue.modules.shared.Recipient;
@@ -29,6 +30,7 @@ public class EventController {
     private final VolunteerRepository volunteerRepository;
     private final EventRegistrationRepository registrationRepository;
     private final EventOperations operations;
+    private final EventTicketService ticketService;
 
     public EventController(EventView view, RescueEventRepository eventRepository,
                            VolunteerRepository volunteerRepository,
@@ -39,6 +41,7 @@ public class EventController {
         this.registrationRepository = registrationRepository;
         this.operations = new EventOperations(eventRepository, registrationRepository,
                 volunteerRepository, CommunicationModule.getInstance());
+        this.ticketService = new EventTicketService(registrationRepository, eventRepository, volunteerRepository);
 
         view.getBackButton().addActionListener(e -> view.dispose());
         view.getAddButton().addActionListener(e -> addEvent());
@@ -57,6 +60,7 @@ public class EventController {
         });
         view.getAttendanceButton().addActionListener(e -> recordAttendance());
         view.getReminderButton().addActionListener(e -> sendReminder());
+        view.getIssueTicketButton().addActionListener(e -> issueTicket());
         view.getRegistrationSearchButton().addActionListener(e -> searchRegistrations());
         view.getClearRegistrationSearchButton().addActionListener(e -> {
             view.getRegistrationSearchField().setText("");
@@ -231,6 +235,26 @@ public class EventController {
             int recipients = operations.sendEventReminder(id.get());
             view.showMessage("Reminder processed for " + recipients + " registered/confirmed volunteer(s).");
         } catch (IllegalArgumentException ex) {
+            view.showMessage(ex.getMessage());
+        }
+    }
+
+    private void issueTicket() {
+        Optional<Integer> id = selectedId(view.getRegistrationTable());
+        if (id.isEmpty()) {
+            view.showMessage("Select a volunteer registration before issuing a ticket.");
+            return;
+        }
+        try {
+            EventTicketService.EventTicket ticket = ticketService.issue(id.get());
+            view.showMessage("EVENT TICKET\\n"
+                    + "Ticket code: " + ticket.ticketCode() + "\\n"
+                    + "Event: " + ticket.eventName() + "\\n"
+                    + "Date: " + ticket.eventDate() + "\\n"
+                    + "Location: " + ticket.location() + "\\n"
+                    + "Volunteer: " + ticket.volunteerName() + "\\n"
+                    + "Registration status: " + ticket.registrationStatus());
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             view.showMessage(ex.getMessage());
         }
     }
