@@ -44,9 +44,7 @@ class EventOperationsTest {
         EventRegistration registration = new EventRegistration(0, event.getId(),
                 volunteer.getId(), "Confirmed", LocalDateTime.now());
         registrations.save(registration);
-
         operations.recordAttendance(registration.getId());
-
         assertEquals("Completed", registrations.findById(registration.getId()).orElseThrow().getStatus());
         assertEquals(3.5, operations.completedHoursForVolunteer(volunteer.getId()));
     }
@@ -68,15 +66,12 @@ class EventOperationsTest {
         Volunteer registered = volunteer(0, "Registered");
         Volunteer confirmed = volunteer(0, "Confirmed");
         Volunteer completed = volunteer(0, "Completed");
-        volunteers.save(registered);
-        volunteers.save(confirmed);
-        volunteers.save(completed);
+        volunteers.save(registered); volunteers.save(confirmed); volunteers.save(completed);
         RescueEvent event = event(0, "Adoption Day", 2);
         events.save(event);
         registrations.save(new EventRegistration(0,event.getId(),registered.getId(),"Registered",LocalDateTime.now()));
         registrations.save(new EventRegistration(0,event.getId(),confirmed.getId(),"Confirmed",LocalDateTime.now()));
         registrations.save(new EventRegistration(0,event.getId(),completed.getId(),"Completed",LocalDateTime.now()));
-
         assertEquals(2, operations.sendEventReminder(event.getId()));
         assertEquals(1, communication.getFeed().getEntries().size());
         assertEquals(2, messages.findAll().size());
@@ -87,7 +82,7 @@ class EventOperationsTest {
                 List.of("Care"), List.of("Morning"), List.of());
     }
     private RescueEvent event(int id, String name, double hours) {
-        return new RescueEvent(id,name,"Clinic", LocalDate.now().plusDays(1),"Shelter",
+        return new RescueEvent(id,name,"Clinic",LocalDate.now().plusDays(1),"Shelter",
                 List.of("Care"),"Community rescue event",hours);
     }
 }
