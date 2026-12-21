@@ -4,6 +4,7 @@ import com.rescue.modules.event.model.EventRegistration;
 import com.rescue.modules.event.model.RescueEvent;
 import com.rescue.modules.event.repository.EventRegistrationRepository;
 import com.rescue.modules.event.repository.RescueEventRepository;
+import com.rescue.core.singleton.DataStore;
 import com.rescue.modules.volunteer.model.Volunteer;
 import com.rescue.modules.volunteer.repository.VolunteerRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +22,12 @@ class EventImpactServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Repositories share the application's singleton in-memory store.
+        // Clear these test-owned collections to prevent order-dependent results.
+        DataStore.getInstance().getEvents().clear();
+        DataStore.getInstance().getEventRegistrations().clear();
+        DataStore.getInstance().getVolunteers().clear();
+
         events = new RescueEventRepository();
         registrations = new EventRegistrationRepository();
         VolunteerRepository volunteers = new VolunteerRepository();
