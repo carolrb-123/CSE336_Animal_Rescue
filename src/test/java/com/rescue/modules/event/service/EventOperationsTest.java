@@ -75,6 +75,8 @@ class EventOperationsTest {
         assertEquals(2, operations.sendEventReminder(event.getId()));
         assertEquals(1, communication.getFeed().getEntries().size());
         assertEquals(2, messages.findAll().size());
+        assertTrue(messages.findAll().stream().allMatch(message ->
+                message.getText().contains("Reminder: Adoption Day")));
     }
 
     private Volunteer volunteer(int id, String name) {
