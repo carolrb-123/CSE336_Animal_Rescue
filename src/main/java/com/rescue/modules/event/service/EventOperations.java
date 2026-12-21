@@ -53,7 +53,7 @@ public final class EventOperations {
         if ("Cancelled".equalsIgnoreCase(registration.getStatus())) {
             throw new IllegalStateException("A cancelled registration cannot be marked attended.");
         }
-        RescueEvent event = events.findById(registration.getEventId())
+        events.findById(registration.getEventId())
                 .orElseThrow(() -> new IllegalStateException("The registration's event no longer exists."));
         registrations.save(new EventRegistration(registration.getId(), registration.getEventId(),
                 registration.getVolunteerId(), "Completed", registration.getRegisteredAt()));
