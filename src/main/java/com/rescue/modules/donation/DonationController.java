@@ -1,4 +1,3 @@
-
 package com.rescue.modules.donation;
 
 import com.rescue.modules.donation.facade.CheckoutResult;
@@ -23,8 +22,14 @@ public class DonationController {
         this.checkoutFacade = new DonationCheckoutFacade(
                 donorRepository, donationRepository, new PaymentRepository());
 
+        refreshDonors();
+
         view.addSaveListener(e -> saveDonation());
         this.view.getBackBtn().addActionListener(e -> this.view.dispose());
+    }
+
+    private void refreshDonors() {
+        view.setDonors(donorRepository.findAll());
     }
 
     private void saveDonation() {
@@ -79,6 +84,7 @@ public class DonationController {
             }
 
             view.displayDonation(result.getReceipt());
+            refreshDonors();
             view.showMessage(result.getMessage());
             view.clearFields();
 
